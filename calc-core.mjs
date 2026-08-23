@@ -32,10 +32,11 @@ export function calcCore(input) {
   const hi  = clamp(Math.max(input.ageMax, lo), 18, 999);
   const mid = (lo + hi) / 2;
 
-  const bmi  = clamp(input.bmi, 18, 999);
-  const hgt  = clamp(input.height, 58, 999);
-  const part = clamp(input.partners, 0, 30);
-  const tat  = clamp(input.tattoos, 0, 100);
+  const bmi   = clamp(input.bmi, 18, 999);
+  const hgt   = clamp(input.height, 58, 999);
+  const part  = clamp(input.partners, 0, 30);
+  const tat   = clamp(input.tattoos, 0, 100);
+  const sdFac = clamp(input.stdDev ?? 1, 0.5, 3);
 
   const factors = [];
   const warnings = [];
@@ -47,12 +48,12 @@ export function calcCore(input) {
   factors.push([`Age ${lo}–${hi}`, q]);
 
   // BMI
-  q = bmiShare(bmi);
+  q = bmiShare(bmi, sdFac);
   p *= q;
   factors.push([`BMI ≤ ${bmi} (est.)`, q]);
 
   // Height
-  q = heightShare(hgt);
+  q = heightShare(hgt, sdFac);
   p *= q;
   factors.push([`Height ≤ ${hgt} in (est.)`, q]);
 
@@ -139,6 +140,7 @@ export const DEFAULT_INPUT = {
   height: 72,
   partners: 5,
   tattoos: 10,
+  stdDev: 1,
   kids: 'any',
   single: true,
   smoke: false,

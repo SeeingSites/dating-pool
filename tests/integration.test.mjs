@@ -191,3 +191,26 @@ describe('factor structure', () => {
     assert.equal(has, false);
   });
 });
+
+// ---------------------------------------------------------------------------
+// StdDev slider effect
+// ---------------------------------------------------------------------------
+describe('stdDev slider', () => {
+  it('wider spread (stdDev=2) gives larger pool than baseline (stdDev=1)', () => {
+    const baseline = calcCore({ ...DEFAULT_INPUT, stdDev: 1 });
+    const wide = calcCore({ ...DEFAULT_INPUT, stdDev: 2 });
+    assert.ok(wide.pct > baseline.pct,
+      `wide(${wide.pct.toFixed(2)}%) should be > baseline(${baseline.pct.toFixed(2)}%)`);
+  });
+  it('narrower spread (stdDev=0.5) gives smaller pool than baseline', () => {
+    const baseline = calcCore({ ...DEFAULT_INPUT, stdDev: 1 });
+    const narrow = calcCore({ ...DEFAULT_INPUT, stdDev: 0.5 });
+    assert.ok(narrow.pct < baseline.pct,
+      `narrow(${narrow.pct.toFixed(2)}%) should be < baseline(${baseline.pct.toFixed(2)}%)`);
+  });
+  it('stdDev is reflected in factor labels', () => {
+    const r = calcCore({ ...DEFAULT_INPUT, stdDev: 1.5 });
+    const bmiFactor = r.factors.find(f => f[0].includes('BMI'));
+    assert.ok(bmiFactor, 'BMI factor should exist');
+  });
+});

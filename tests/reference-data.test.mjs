@@ -154,6 +154,17 @@ describe('bmiShare', () => {
   it('clamps to 0.97 ceiling at extreme high', () => {
     assert.equal(bmiShare(45), 0.97);
   });
+  it('sdFactor=2 (wider spread) gives higher share at BMI ≤25 than baseline', () => {
+    assert.ok(bmiShare(25, 2) > bmiShare(25, 1),
+      `bmiShare(25,2)=${bmiShare(25,2)} should be > bmiShare(25,1)=${bmiShare(25,1)}`);
+  });
+  it('sdFactor=0.5 (narrower spread) gives lower share at BMI ≤25 than baseline', () => {
+    assert.ok(bmiShare(25, 0.5) < bmiShare(25, 1),
+      `bmiShare(25,0.5)=${bmiShare(25,0.5)} should be < bmiShare(25,1)=${bmiShare(25,1)}`);
+  });
+  it('sdFactor=1 and no arg produce identical results', () => {
+    assert.equal(bmiShare(30), bmiShare(30, 1));
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -181,6 +192,17 @@ describe('heightShare', () => {
   it('height ≤ 72 in → ~98-99%+ (above ~3 SD)', () => {
     const s = heightShare(72);
     assertRange(s, 0.96, 0.99, 'heightShare(72)');
+  });
+  it('sdFactor=2 gives higher share at height ≤60 than baseline', () => {
+    assert.ok(heightShare(60, 2) > heightShare(60, 1),
+      `heightShare(60,2)=${heightShare(60,2)} should be > heightShare(60,1)=${heightShare(60,1)}`);
+  });
+  it('sdFactor=0.5 gives lower share at height ≤60 than baseline', () => {
+    assert.ok(heightShare(60, 0.5) < heightShare(60, 1),
+      `heightShare(60,0.5)=${heightShare(60,0.5)} should be < heightShare(60,1)=${heightShare(60,1)}`);
+  });
+  it('sdFactor=1 and no arg produce identical results', () => {
+    assert.equal(heightShare(66), heightShare(66, 1));
   });
 });
 

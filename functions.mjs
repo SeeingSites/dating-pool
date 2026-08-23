@@ -70,21 +70,25 @@ export function childlessShare(age) {
 }
 
 // ---------------------------------------------------------------------------
-// BMI — Normal distribution, mean 30.5, sd 6.5.
+// BMI — Normal distribution, mean 30.5, sd 6.5 (baseline).
 // Reference: NHANES 2017-2020 (pre-pandemic), adult women mean BMI ≈ 29.6–30.5.
 // Clamped to [0.03, 0.97] to hide tails.
+// sdFactor scales the spread: 1.0 = NHANES baseline.
 // ---------------------------------------------------------------------------
-export function bmiShare(max) {
-  return Math.max(0.03, Math.min(0.97, normCDF(max, 30.5, 6.5)));
+export function bmiShare(max, sdFactor = 1) {
+  const sd = 6.5 * sdFactor;
+  return Math.max(0.03, Math.min(0.97, normCDF(max, 30.5, sd)));
 }
 
 // ---------------------------------------------------------------------------
-// Height — Normal distribution, mean 64 in, sd 2.7 in.
+// Height — Normal distribution, mean 64 in, sd 2.7 in (baseline).
 // Reference: CDC/NHANES 2015-2018, adult women mean ≈ 63.8 in, sd ≈ 2.8 in.
 // Clamped to [0.02, 0.99].
+// sdFactor scales the spread: 1.0 = NHANES baseline.
 // ---------------------------------------------------------------------------
-export function heightShare(maxInches) {
-  return Math.max(0.02, Math.min(0.99, normCDF(maxInches, 64.0, 2.7)));
+export function heightShare(maxInches, sdFactor = 1) {
+  const sd = 2.7 * sdFactor;
+  return Math.max(0.02, Math.min(0.99, normCDF(maxInches, 64.0, sd)));
 }
 
 // ---------------------------------------------------------------------------

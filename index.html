@@ -119,6 +119,19 @@ footer{color:var(--muted);font-size:12px;margin-top:18px;line-height:1.5}
 
     <div class="grid" style="margin-top:14px">
       <div>
+        <label>Distribution spread <span class="unit">(std dev multiplier)</span>
+          <span class="hint">Scales the spread of BMI &amp; height distributions. 1.0 = NHANES baseline; higher = more women in the tails.</span>
+        </label>
+        <div class="range-row">
+          <input id="stdDev" type="range" min="0.5" max="3" step="0.1" value="1" aria-label="Distribution spread multiplier">
+          <input id="stdDevVal" type="number" min="0.5" max="3" step="0.1" value="1" aria-label="Distribution spread multiplier (number)">
+        </div>
+      </div>
+      <div></div>
+    </div>
+
+    <div class="grid" style="margin-top:14px">
+      <div>
         <label>Maximum lifetime sexual partners
           <span class="hint">Based on NSFG-style U.S. survey distributions; this is the least precise component.</span>
         </label>
@@ -308,14 +321,17 @@ function childlessShare(age) {
   return pts[pts.length - 1][1];
 }
 
-function bmiShare(max) {
+function bmiShare(max, sdFactor) {
   // Rough adult female BMI distribution (mean ≈ 30.5, sd ≈ 6.5)
-  return Math.max(0.03, Math.min(0.97, normCDF(max, 30.5, 6.5)));
+  // sdFactor scales the spread: 1.0 = NHANES baseline
+  const sd = 6.5 * (sdFactor || 1);
+  return Math.max(0.03, Math.min(0.97, normCDF(max, 30.5, sd)));
 }
 
-function heightShare(maxInches) {
+function heightShare(maxInches, sdFactor) {
   // Adult U.S. women mean height ≈ 64 in, sd ≈ 2.7 in
-  return Math.max(0.02, Math.min(0.99, normCDF(maxInches, 64.0, 2.7)));
+  const sd = 2.7 * (sdFactor || 1);
+  return Math.max(0.02, Math.min(0.99, normCDF(maxInches, 64.0, sd)));
 }
 
 function partnerShare(max, ageMid) {
@@ -371,13 +387,14 @@ function calc() {
   // readNum coerces, clamps to the paired range's bounds, snaps to step,
   // and writes the corrected value back into the field — neutralising
   // any HTML/NaN that might have been typed directly.
-  const lo   = readNum('ageMinVal', 'ageMin');
-  const hi   = readNum('ageMaxVal', 'ageMax');
-  const mid  = (lo + hi) / 2;
-  const bmi  = readNum('bmi',      'bmi');
-  const hgt  = readNum('height',   'height');
-  const part = readNum('partners', 'partners');
-  const tat  = readNum('tattoos',  'tattoos');
+  const lo    = readNum('ageMinVal', 'ageMin');
+  const hi    = readNum('ageMaxVal', 'ageMax');
+  const mid   = (lo + hi) / 2;
+  const bmi   = readNum('bmi',      'bmi');
+  const hgt   = readNum('height',   'height');
+  const part  = readNum('partners', 'partners');
+  const tat   = readNum('tattoos',  'tattoos');
+  const sdFac = readNum('stdDevVal', 'stdDev');
 
   const factors = [];
   const warnings = [];
@@ -389,12 +406,12 @@ function calc() {
   factors.push([`Age ${lo}–${hi}`, q]);
 
   // BMI (editorial)
-  q = bmiShare(bmi);
+  q = bmiShare(bmi, sdFac);
   p *= q;
   factors.push([`BMI ≤ ${bmi} (est.)`, q]);
 
   // Height (editorial)
-  q = heightShare(hgt);
+  q = heightShare(hgt, sdFac);
   p *= q;
   factors.push([`Height ≤ ${hgt} in (est.)`, q]);
 
@@ -524,6 +541,7 @@ bindRange('bmi', 'bmiVal', { onChange: calc });
 bindRange('height', 'heightVal', { onChange: calc });
 bindRange('partners', 'partnersVal', { onChange: calc });
 bindRange('tattoos', 'tattoosVal', { onChange: calc });
+bindRange('stdDev', 'stdDevVal', { onChange: calc });
 
 $('kids').addEventListener('change', calc);
 $('single').addEventListener('change', calc);
