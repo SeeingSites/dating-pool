@@ -135,6 +135,7 @@ describe('childlessShare edge cases', () => {
 describe('bmiShare extremes', () => {
   it('bmiShare(18) = floor 0.03', () => assert.equal(bmiShare(18), 0.03));
   it('bmiShare(45) = ceiling 0.97', () => assert.equal(bmiShare(45), 0.97));
+  it('bmiShare(999) = ceiling 0.97', () => assert.equal(bmiShare(999), 0.97));
   it('bmiShare(30.5) ≈ 0.5 (at mean)', () => {
     const s = bmiShare(30.5);
     assert.ok(Math.abs(s - 0.5) < 0.02, `bmiShare(30.5)=${s}`);
@@ -144,6 +145,7 @@ describe('bmiShare extremes', () => {
 describe('heightShare extremes', () => {
   it('heightShare(58) = floor 0.02', () => assert.equal(heightShare(58), 0.02));
   it('heightShare(78) = ceiling 0.99', () => assert.equal(heightShare(78), 0.99));
+  it('heightShare(999) = ceiling 0.99', () => assert.equal(heightShare(999), 0.99));
   it('heightShare(64) ≈ 0.5 (at mean)', () => {
     const s = heightShare(64);
     assert.ok(Math.abs(s - 0.5) < 0.02, `heightShare(64)=${s}`);

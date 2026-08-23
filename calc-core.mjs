@@ -32,8 +32,8 @@ export function calcCore(input) {
   const hi  = clamp(Math.max(input.ageMax, lo), 18, 65);
   const mid = (lo + hi) / 2;
 
-  const bmi  = clamp(input.bmi, 18, 45);
-  const hgt  = clamp(input.height, 58, 78);
+  const bmi  = clamp(input.bmi, 18, 999);
+  const hgt  = clamp(input.height, 58, 999);
   const part = clamp(input.partners, 0, 30);
   const tat  = clamp(input.tattoos, 0, 100);
 
