@@ -21,6 +21,9 @@ describe('range invariants', () => {
         assert.ok(s >= 0 && s <= 1, `ageShare(${lo},${hi})=${s}`);
       }
     }
+    // Extended ages beyond 65 don't add more women (bins end at 65)
+    assert.ok(Math.abs(ageShare(18, 999) - 1.0) < 1e-6);
+    assert.ok(Math.abs(ageShare(50, 999) - ageShare(50, 65)) < 1e-10);
   });
   it('bmiShare always in [0.03, 0.97]', () => {
     for (let x = 15; x <= 50; x++) {

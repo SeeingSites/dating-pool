@@ -73,6 +73,10 @@ describe('ageShare edge cases', () => {
   it('ageShare(65,65) > 0', () => {
     assert.ok(ageShare(65, 65) > 0);
   });
+  it('ageShare(18,999) = 1.0 (same as 18,65 — no women counted beyond 65)', () => {
+    assert.ok(Math.abs(ageShare(18, 999) - 1.0) < 1e-6,
+      `ageShare(18,999) = ${ageShare(18,999)}`);
+  });
   it('ageShare(20,24) ≈ ageShare(25,29) (similar 5-year Census bins)', () => {
     const a = ageShare(20, 24);
     const b = ageShare(25, 29);

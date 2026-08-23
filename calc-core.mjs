@@ -28,8 +28,8 @@ import {
  * @returns {{ pct, ratio, pop, p, factors, warnings, valid }}
  */
 export function calcCore(input) {
-  const lo  = clamp(input.ageMin, 18, 65);
-  const hi  = clamp(Math.max(input.ageMax, lo), 18, 65);
+  const lo  = clamp(input.ageMin, 18, 999);
+  const hi  = clamp(Math.max(input.ageMax, lo), 18, 999);
   const mid = (lo + hi) / 2;
 
   const bmi  = clamp(input.bmi, 18, 999);
