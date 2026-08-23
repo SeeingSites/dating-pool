@@ -24,9 +24,9 @@ describe('default input', () => {
     assert.ok(r.pop >= 1_000_000 && r.pop <= 6_000_000,
       `default pop = ${r.pop}`);
   });
-  it('default has 8 factors (age, bmi, height, std, partners, tattoos, single, straight)', () => {
+  it('default has 7 factors (no STD filter by default)', () => {
     const r = calcCore(DEFAULT_INPUT);
-    assert.equal(r.factors.length, 8, `factors: ${r.factors.map(f=>f[0]).join(', ')}`);
+    assert.equal(r.factors.length, 7, `factors: ${r.factors.map(f=>f[0]).join(', ')}`);
   });
   it('default generates correlation warnings (kids=any, young-ish, single)', () => {
     const r = calcCore(DEFAULT_INPUT);
@@ -193,24 +193,44 @@ describe('factor structure', () => {
 });
 
 // ---------------------------------------------------------------------------
-// STD prevalence slider
+// STD filter (age-conditioned)
 // ---------------------------------------------------------------------------
-describe('stdPrev slider', () => {
-  it('higher STD prevalence reduces pool', () => {
-    const low = calcCore({ ...DEFAULT_INPUT, stdPrev: 5 });
-    const high = calcCore({ ...DEFAULT_INPUT, stdPrev: 30 });
-    assert.ok(low.pct > high.pct,
-      `low-std(${low.pct.toFixed(2)}%) should be > high-std(${high.pct.toFixed(2)}%)`);
+describe('STD filter', () => {
+  it('combined active filter reduces pool', () => {
+    const none = calcCore({ ...DEFAULT_INPUT, stdType: 'none' });
+    const active = calcCore({ ...DEFAULT_INPUT, stdType: 'combined', stdWindow: 'active' });
+    assert.ok(none.pct > active.pct,
+      `none(${none.pct.toFixed(2)}%) should be > active(${active.pct.toFixed(2)}%)`);
   });
-  it('stdPrev=0 has no STD filtering effect', () => {
-    const r0 = calcCore({ ...DEFAULT_INPUT, stdPrev: 0 });
-    const r13 = calcCore({ ...DEFAULT_INPUT, stdPrev: 13 });
-    assert.ok(r0.pct > r13.pct,
-      `stdPrev=0(${r0.pct.toFixed(2)}%) should be > stdPrev=13(${r13.pct.toFixed(2)}%)`);
+  it('lifetime exposure excludes more than active', () => {
+    const active = calcCore({ ...DEFAULT_INPUT, stdType: 'hpv', stdWindow: 'active' });
+    const lifetime = calcCore({ ...DEFAULT_INPUT, stdType: 'hpv', stdWindow: 'lifetime' });
+    assert.ok(active.pct > lifetime.pct,
+      `active(${active.pct.toFixed(2)}%) should be > lifetime(${lifetime.pct.toFixed(2)}%)`);
   });
-  it('stdPrev factor appears in breakdown', () => {
-    const r = calcCore({ ...DEFAULT_INPUT, stdPrev: 20 });
-    const has = r.factors.some(f => f[0].includes('STD-free'));
-    assert.ok(has, 'STD-free factor should exist');
+  it('stdType=none adds no STD factor', () => {
+    const r = calcCore({ ...DEFAULT_INPUT, stdType: 'none' });
+    const has = r.factors.some(f => f[0].includes('STD'));
+    assert.ok(!has, 'no STD factor when stdType=none');
+  });
+  it('stdType=combined appears in factor labels', () => {
+    const r = calcCore({ ...DEFAULT_INPUT, stdType: 'combined', stdWindow: 'lifetime' });
+    const f = r.factors.find(f => f[0].includes('STD'));
+    assert.ok(f, 'STD-free factor should exist');
+    assert.ok(f[0].includes('combined'));
+    assert.ok(f[0].includes('lifetime'));
+  });
+  it('hiv has very small effect (low prevalence)', () => {
+    const none = calcCore({ ...DEFAULT_INPUT, stdType: 'none' });
+    const hiv = calcCore({ ...DEFAULT_INPUT, stdType: 'hiv', stdWindow: 'active' });
+    const diff = none.pct - hiv.pct;
+    assert.ok(diff < 0.1, `HIV diff ${diff.toFixed(3)}% should be tiny`);
+  });
+  it('stdPrevalence is age-sensitive for chlamydia', () => {
+    const young = calcCore({ ...DEFAULT_INPUT, ageMin: 18, ageMax: 22, stdType: 'chlamydia', stdWindow: 'active' });
+    const older = calcCore({ ...DEFAULT_INPUT, ageMin: 35, ageMax: 45, stdType: 'chlamydia', stdWindow: 'active' });
+    // young should have MORE chlamydia → LESS remaining pool
+    assert.ok(young.pct < older.pct,
+      `young(${young.pct.toFixed(2)}%) should be < older(${older.pct.toFixed(2)}%)`);
   });
 });

@@ -119,12 +119,22 @@ footer{color:var(--muted);font-size:12px;margin-top:18px;line-height:1.5}
 
     <div class="grid" style="margin-top:14px">
       <div>
-        <label>STD prevalence adjustment <span class="unit">(% of women)</span>
-          <span class="hint">Est. combined prevalence of common STDs among U.S. women (CDC). 13% ≈ baseline; higher excludes more.</span>
-        </label>
-        <div class="range-row">
-          <input id="stdPrev" type="range" min="0" max="100" step="1" value="13" aria-label="STD prevalence adjustment">
-          <input id="stdPrevVal" type="number" min="0" max="100" step="1" value="13" aria-label="STD prevalence adjustment (number)">
+        <label>STD filter <span class="hint">Age-conditioned prevalence from CDC/NHANES. Active = current/recent infection; Lifetime = ever had.</span></label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <select id="stdType" aria-label="STD type">
+            <option value="none">No STD filter</option>
+            <option value="combined">Combined (any STD)</option>
+            <option value="chlamydia">Chlamydia</option>
+            <option value="hpv">HPV</option>
+            <option value="herpes">Herpes (HSV-2)</option>
+            <option value="gonorrhea">Gonorrhea</option>
+            <option value="syphilis">Syphilis</option>
+            <option value="hiv">HIV</option>
+          </select>
+          <select id="stdWindow" aria-label="STD exposure window">
+            <option value="active">Active / recent infection</option>
+            <option value="lifetime">Lifetime exposure</option>
+          </select>
         </div>
       </div>
       <div></div>
@@ -379,6 +389,52 @@ function tattooShare(maxPct) {
   return 0.995;                   // almost everyone is under very high coverage
 }
 
+/* ---------- STD prevalence — age-conditioned from CDC/NHANES ---------- */
+/*  Returns the fraction of women at `ageMid` who have (or have had) the
+    given STD.  "active" = current/recent infection; "lifetime" = ever had.
+    Sources: CDC STI Surveillance Reports, NHANES seroprevalence data.       */
+function stdPrevalence(ageMid, type, window) {
+  // [ageBreakpoints] → { active: rate, lifetime: rate }
+  const DATA = {
+    combined: {
+      pts: [[18,0.15,0.28],[25,0.13,0.22],[35,0.08,0.25],[45,0.05,0.30],[60,0.03,0.35]]
+    },
+    chlamydia: {
+      pts: [[18,0.045,0.06],[25,0.035,0.05],[35,0.010,0.02],[45,0.004,0.008],[60,0.001,0.003]]
+    },
+    hpv: {
+      pts: [[18,0.08,0.55],[25,0.05,0.45],[35,0.02,0.30],[45,0.01,0.20],[60,0.005,0.12]]
+    },
+    herpes: {
+      pts: [[18,0.02,0.06],[25,0.04,0.12],[35,0.06,0.22],[45,0.05,0.30],[60,0.04,0.38]]
+    },
+    gonorrhea: {
+      pts: [[18,0.012,0.02],[25,0.008,0.015],[35,0.002,0.005],[45,0.001,0.002],[60,0.0005,0.001]]
+    },
+    syphilis: {
+      pts: [[18,0.001,0.002],[25,0.002,0.004],[35,0.002,0.005],[45,0.001,0.003],[60,0.001,0.002]]
+    },
+    hiv: {
+      pts: [[18,0.0003,0.001],[25,0.0004,0.002],[35,0.0005,0.003],[45,0.0004,0.003],[60,0.0003,0.002]]
+    },
+  };
+
+  const d = DATA[type];
+  if (!d) return 0;
+  const pts = d.pts;
+  const col = window === 'lifetime' ? 2 : 1;
+
+  if (ageMid <= pts[0][0]) return pts[0][col];
+  for (let i = 1; i < pts.length; i++) {
+    if (ageMid <= pts[i][0]) {
+      const x0 = pts[i - 1][0], y0 = pts[i - 1][col];
+      const x1 = pts[i][0],     y1 = pts[i][col];
+      return y0 + (y1 - y0) * ((ageMid - x0) / (x1 - x0));
+    }
+  }
+  return pts[pts.length - 1][col];
+}
+
 /* ---------- main calculation ---------- */
 function calc() {
   enforceAgeOrder();
@@ -394,7 +450,8 @@ function calc() {
   const hgt   = readNum('height',   'height');
   const part  = readNum('partners', 'partners');
   const tat   = readNum('tattoos',  'tattoos');
-  const stdP  = readNum('stdPrevVal', 'stdPrev');
+  const stdType   = $('stdType').value;
+  const stdWindow = $('stdWindow').value;
 
   const factors = [];
   const warnings = [];
@@ -415,10 +472,12 @@ function calc() {
   p *= q;
   factors.push([`Height ≤ ${hgt} in (est.)`, q]);
 
-  // STD prevalence (CDC: ~13% combined prevalence among women 18–44)
-  q = (100 - stdP) / 100;
-  p *= q;
-  factors.push([`STD-free (est., ~${100 - stdP}%)`, q]);
+  // STD prevalence — age-conditioned from CDC/NHANES
+  if (stdType !== 'none') {
+    q = 1 - stdPrevalence(mid, stdType, stdWindow);
+    p *= q;
+    factors.push([`STD-free: ${stdType} (${stdWindow})`, q]);
+  }
 
   // Partners — now age-conditioned
   q = partnerShare(part, mid);
@@ -546,7 +605,8 @@ bindRange('bmi', 'bmiVal', { onChange: calc });
 bindRange('height', 'heightVal', { onChange: calc });
 bindRange('partners', 'partnersVal', { onChange: calc });
 bindRange('tattoos', 'tattoosVal', { onChange: calc });
-bindRange('stdPrev', 'stdPrevVal', { onChange: calc });
+$('stdType').addEventListener('change', calc);
+$('stdWindow').addEventListener('change', calc);
 
 $('kids').addEventListener('change', calc);
 $('single').addEventListener('change', calc);

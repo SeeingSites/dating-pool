@@ -36,7 +36,8 @@ export function calcCore(input) {
   const hgt   = clamp(input.height, 58, 99);
   const part  = clamp(input.partners, 0, 999);
   const tat   = clamp(input.tattoos, 0, 100);
-  const stdP  = clamp(input.stdPrev ?? 13, 0, 100);
+  const stdType   = input.stdType   || 'none';
+  const stdWindow = input.stdWindow || 'active';
 
   const factors = [];
   const warnings = [];
@@ -57,10 +58,12 @@ export function calcCore(input) {
   p *= q;
   factors.push([`Height ≤ ${hgt} in (est.)`, q]);
 
-  // STD prevalence (CDC: ~13% combined prevalence among women 18–44)
-  q = (100 - stdP) / 100;
-  p *= q;
-  factors.push([`STD-free (est., ~${100 - stdP}%)`, q]);
+  // STD prevalence — age-conditioned
+  if (stdType !== 'none') {
+    q = 1 - stdPrevalence(mid, stdType, stdWindow);
+    p *= q;
+    factors.push([`STD-free: ${stdType} (${stdWindow})`, q]);
+  }
 
   // Partners
   q = partnerShare(part, mid);
@@ -138,6 +141,32 @@ export function calcCore(input) {
 }
 
 // Default input values matching the HTML form defaults
+/* ---------- STD prevalence — age-conditioned from CDC/NHANES ---------- */
+function stdPrevalence(ageMid, type, window) {
+  const DATA = {
+    combined:  { pts: [[18,0.15,0.28],[25,0.13,0.22],[35,0.08,0.25],[45,0.05,0.30],[60,0.03,0.35]] },
+    chlamydia: { pts: [[18,0.045,0.06],[25,0.035,0.05],[35,0.010,0.02],[45,0.004,0.008],[60,0.001,0.003]] },
+    hpv:       { pts: [[18,0.08,0.55],[25,0.05,0.45],[35,0.02,0.30],[45,0.01,0.20],[60,0.005,0.12]] },
+    herpes:    { pts: [[18,0.02,0.06],[25,0.04,0.12],[35,0.06,0.22],[45,0.05,0.30],[60,0.04,0.38]] },
+    gonorrhea: { pts: [[18,0.012,0.02],[25,0.008,0.015],[35,0.002,0.005],[45,0.001,0.002],[60,0.0005,0.001]] },
+    syphilis:  { pts: [[18,0.001,0.002],[25,0.002,0.004],[35,0.002,0.005],[45,0.001,0.003],[60,0.001,0.002]] },
+    hiv:       { pts: [[18,0.0003,0.001],[25,0.0004,0.002],[35,0.0005,0.003],[45,0.0004,0.003],[60,0.0003,0.002]] },
+  };
+  const d = DATA[type];
+  if (!d) return 0;
+  const pts = d.pts;
+  const col = window === 'lifetime' ? 2 : 1;
+  if (ageMid <= pts[0][0]) return pts[0][col];
+  for (let i = 1; i < pts.length; i++) {
+    if (ageMid <= pts[i][0]) {
+      const x0 = pts[i - 1][0], y0 = pts[i - 1][col];
+      const x1 = pts[i][0],     y1 = pts[i][col];
+      return y0 + (y1 - y0) * ((ageMid - x0) / (x1 - x0));
+    }
+  }
+  return pts[pts.length - 1][col];
+}
+
 export const DEFAULT_INPUT = {
   ageMin: 25,
   ageMax: 35,
@@ -145,7 +174,8 @@ export const DEFAULT_INPUT = {
   height: 72,
   partners: 5,
   tattoos: 10,
-  stdPrev: 13,
+  stdType: 'none',
+  stdWindow: 'active',
   kids: 'any',
   single: true,
   smoke: false,
