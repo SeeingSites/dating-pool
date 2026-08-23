@@ -28,12 +28,12 @@ import {
  * @returns {{ pct, ratio, pop, p, factors, warnings, valid }}
  */
 export function calcCore(input) {
-  const lo  = clamp(input.ageMin, 18, 999);
-  const hi  = clamp(Math.max(input.ageMax, lo), 18, 999);
+  const lo  = clamp(input.ageMin, 18, 99);
+  const hi  = clamp(Math.max(input.ageMax, lo), 18, 99);
   const mid = (lo + hi) / 2;
 
-  const bmi   = clamp(input.bmi, 18, 999);
-  const hgt   = clamp(input.height, 58, 999);
+  const bmi   = clamp(input.bmi, 18, 99);
+  const hgt   = clamp(input.height, 58, 99);
   const part  = clamp(input.partners, 0, 30);
   const tat   = clamp(input.tattoos, 0, 100);
   const sdFac = clamp(input.stdDev ?? 1, 0.5, 3);

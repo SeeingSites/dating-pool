@@ -73,9 +73,9 @@ describe('ageShare edge cases', () => {
   it('ageShare(65,65) > 0', () => {
     assert.ok(ageShare(65, 65) > 0);
   });
-  it('ageShare(18,999) = 1.0 (same as 18,65 — no women counted beyond 65)', () => {
-    assert.ok(Math.abs(ageShare(18, 999) - 1.0) < 1e-6,
-      `ageShare(18,999) = ${ageShare(18,999)}`);
+  it('ageShare(18,99) = 1.0 (same as 18,65 — no women counted beyond 65)', () => {
+    assert.ok(Math.abs(ageShare(18, 99) - 1.0) < 1e-6,
+      `ageShare(18,99) = ${ageShare(18,99)}`);
   });
   it('ageShare(20,24) ≈ ageShare(25,29) (similar 5-year Census bins)', () => {
     const a = ageShare(20, 24);
@@ -139,7 +139,7 @@ describe('childlessShare edge cases', () => {
 describe('bmiShare extremes', () => {
   it('bmiShare(18) = floor 0.03', () => assert.equal(bmiShare(18), 0.03));
   it('bmiShare(45) = ceiling 0.97', () => assert.equal(bmiShare(45), 0.97));
-  it('bmiShare(999) = ceiling 0.97', () => assert.equal(bmiShare(999), 0.97));
+  it('bmiShare(99) = ceiling 0.97', () => assert.equal(bmiShare(99), 0.97));
   it('bmiShare(30.5) ≈ 0.5 (at mean)', () => {
     const s = bmiShare(30.5);
     assert.ok(Math.abs(s - 0.5) < 0.02, `bmiShare(30.5)=${s}`);
@@ -149,7 +149,7 @@ describe('bmiShare extremes', () => {
 describe('heightShare extremes', () => {
   it('heightShare(58) = floor 0.02', () => assert.equal(heightShare(58), 0.02));
   it('heightShare(78) = ceiling 0.99', () => assert.equal(heightShare(78), 0.99));
-  it('heightShare(999) = ceiling 0.99', () => assert.equal(heightShare(999), 0.99));
+  it('heightShare(99) = ceiling 0.99', () => assert.equal(heightShare(99), 0.99));
   it('heightShare(64) ≈ 0.5 (at mean)', () => {
     const s = heightShare(64);
     assert.ok(Math.abs(s - 0.5) < 0.02, `heightShare(64)=${s}`);
