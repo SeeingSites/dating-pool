@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Male Dating Pool Calculator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%3E%3Ccircle%20cx='8'%20cy='8'%20r='7'%20fill='%237dd3fc'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0b0d10;--card:#151920;--line:#2a3039;--text:#f2f4f7;--muted:#9da5b1;--accent:#7dd3fc}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:900px;margin:auto;padding:28px 18px 50px}.hero{margin-bottom:22px}
+h1{font-size:34px;margin:0 0 6px}.sub{color:var(--muted);max-width:720px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:14px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:680px){.grid{grid-template-columns:1fr}}
+label{display:block;font-weight:650;margin-bottom:7px}.hint{display:block;color:var(--muted);font-size:13px;font-weight:400;margin-top:4px}
+input,select{width:100%;background:#0f1217;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px;font-size:16px}
+.range-row{display:grid;grid-template-columns:1fr 90px;gap:10px;align-items:center}
+input[type=range]{padding:0}.checks{display:grid;grid-template-columns:1fr 1fr;gap:10px}.check{border:1px solid var(--line);border-radius:10px;padding:11px;background:#101319;cursor:pointer}
+.check input{width:auto;margin-right:8px}.result{text-align:center;padding:28px}.big{font-size:52px;font-weight:800;letter-spacing:-2px}.ratio{font-size:20px;margin-top:2px}.small{color:var(--muted);font-size:13px}
+.bar{height:10px;background:#0d1014;border-radius:99px;overflow:hidden;margin:18px 0}.fill{height:100%;background:var(--accent);width:0;transition:width .25s ease}
+.breakdown{display:grid;gap:8px}.row{display:flex;justify-content:space-between;gap:15px;border-bottom:1px solid var(--line);padding:9px 0}.row:last-child{border:0}
+button{width:100%;padding:13px;border:0;border-radius:10px;background:var(--accent);color:#061018;font-weight:800;font-size:16px;cursor:pointer}
+button:hover{filter:brightness(1.08)}
+.warn{color:#fbbf24;font-size:13px;line-height:1.5;text-align:left;margin:14px 0 0;padding-left:18px}
+.warn li{margin-bottom:5px}
+footer{color:var(--muted);font-size:12px;margin-top:18px;line-height:1.5}
+.dual-age{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.unit{font-size:13px;color:var(--muted);margin-left:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>Male Dating Pool Calculator</h1>
+    <div class="sub">How rare is the female profile you're looking for? This version is deliberately built around criteria that can matter more to men—especially age, body composition, children, relationship status, sexual history and tattoo coverage—rather than simply reversing a female-oriented income/height calculator. Because overlapping criteria are correlated, results behave as rough lower bounds.</div>
+  </div>
+
+  <div class="card">
+    <form id="criteria">
+    <div class="grid">
+      <div>
+        <label>Location<span class="hint">Static demo uses U.S. women as the population.</span></label>
+        <select id="loc" disabled><option>United States</option></select>
+      </div>
+      <div>
+        <label>Age range <span class="hint">Inclusive minimum and maximum age (18–65).</span></label>
+        <div class="dual-age">
+          <div>
+            <span class="hint" style="margin:0 0 4px">Min age</span>
+            <div class="range-row">
+              <input id="ageMin" type="range" min="18" max="65" value="25" aria-label="Minimum age">
+              <input id="ageMinVal" type="number" min="18" max="65" value="25" aria-label="Minimum age (number)">
+            </div>
+          </div>
+          <div>
+            <span class="hint" style="margin:0 0 4px">Max age</span>
+            <div class="range-row">
+              <input id="ageMax" type="range" min="18" max="65" value="35" aria-label="Maximum age">
+              <input id="ageMaxVal" type="number" min="18" max="65" value="35" aria-label="Maximum age (number)">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid" style="margin-top:14px">
+      <div>
+        <label>Maximum BMI <span class="hint">Approximate proxy for body composition; not a direct attractiveness measure.</span></label>
+        <div class="range-row">
+          <input id="bmi" type="range" min="18" max="45" step="0.5" value="27" aria-label="Maximum BMI">
+          <input id="bmiVal" type="number" min="18" max="45" step="0.5" value="27" aria-label="Maximum BMI (number)">
+        </div>
+      </div>
+      <div>
+        <label>Maximum height <span class="unit">(inches)</span>
+          <span class="hint">Most men don't need a minimum-height preference, so this is an upper bound.</span>
+        </label>
+        <div class="range-row">
+          <input id="height" type="range" min="58" max="78" value="72" aria-label="Maximum height in inches">
+          <input id="heightVal" type="number" min="58" max="78" value="72" aria-label="Maximum height (number, inches)">
+        </div>
+      </div>
+    </div>
+
+    <div class="grid" style="margin-top:14px">
+      <div>
+        <label>Maximum lifetime sexual partners
+          <span class="hint">Based on NSFG-style U.S. survey distributions; this is the least precise component.</span>
+        </label>
+        <div class="range-row">
+          <input id="partners" type="range" min="0" max="30" value="5" aria-label="Maximum lifetime sexual partners">
+          <input id="partnersVal" type="number" min="0" max="30" value="5" aria-label="Maximum lifetime sexual partners (number)">
+        </div>
+      </div>
+      <div>
+        <label>Children</label>
+        <select id="kids" aria-label="Children requirement">
+          <option value="any">Any</option>
+          <option value="none">No children</option>
+          <option value="one">Exactly 1</option>
+          <option value="two">Exactly 2</option>
+          <option value="threeplus">3 or more</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid" style="margin-top:14px">
+      <div>
+        <label>Maximum tattoo body coverage (%)
+          <span class="hint">Approximate % of skin surface with tattoos. ~38% of U.S. women have ≥1 tattoo (Pew 2023); heavy coverage is uncommon.</span>
+        </label>
+        <div class="range-row">
+          <input id="tattoos" type="range" min="0" max="100" step="1" value="10" aria-label="Maximum tattoo body coverage percent">
+          <input id="tattoosVal" type="number" min="0" max="100" value="10" aria-label="Maximum tattoo coverage (number, percent)">
+        </div>
+      </div>
+      <div></div>
+    </div>
+
+    <div class="checks" style="margin-top:14px">
+      <label class="check"><input id="single" type="checkbox" checked> Not currently married (rough proxy)</label>
+      <label class="check"><input id="smoke" type="checkbox"> Exclude smokers</label>
+      <label class="check"><input id="drugs" type="checkbox"> Exclude current illicit-drug users</label>
+      <label class="check"><input id="straight" type="checkbox" checked> Heterosexual / primarily opposite-sex attracted</label>
+    </div>
+
+    <button type="submit">Calculate</button>
+    </form>
+  </div>
+
+  <div class="card result" role="status" aria-live="polite">
+    <div class="small">ESTIMATED SHARE OF U.S. WOMEN MATCHING</div>
+    <div class="big" id="pct">—</div>
+    <div class="ratio" id="ratio">Set your criteria and calculate</div>
+    <div class="bar"><div class="fill" id="fill"></div></div>
+    <div class="small" id="population">—</div>
+    <ul class="warn" id="warnings"></ul>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">How the estimate is built</h2>
+    <div class="breakdown" id="breakdown"></div>
+    <footer>
+      This is a static educational calculator, not a demographic census tool. Every factor is an approximation, and several constants are editorial estimates rather than published joint statistics. Key caveats:
+      (1) <strong>Direction of bias:</strong> all factors are treated as independent, but most are positively correlated — younger women are far less likely to be married or have children, fewer lifetime partners cluster with younger ages, and smokers/drug users overlap. Multiplying marginals under independence therefore systematically <em>underestimates</em> pools built from correlated criteria; treat such results as rough lower bounds. The calculator lists triggered correlations above the results.
+      (2) <strong>Partner counts</strong> are conditioned on the midpoint of your selected age range via interpolation between rough NSFG-anchored profiles; NSFG reports a mean of about 4 opposite-sex male partners among U.S. women ages 25–44 (medians are lower — roughly 3), and on the order of 1 in 10 women report 15+ partners.
+      (3) <strong>Tattoo coverage:</strong> no survey measures % of body surface tattooed; the step function is an editorial construction loosely anchored to Pew Research Center 2023 (~38% of U.S. women have at least one tattoo).
+      (4) <strong>Editorial constants:</strong> smoking (~12% of adult women smoke, CDC), past-month illicit drug use (~15%, NSDUH-style marginals), not-currently-married share, sexual-orientation share, and parity shares for exactly-1 / exactly-2 / 3+ children are editorial approximations of public marginals, not sourced joint statistics; parity shares are also not age-adjusted.
+      Real-world dating availability is lower/different because geography, attraction, mutual interest and dating behavior are not captured here.
+    </footer>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+/* ---------- helpers ---------- */
+function clamp(v, lo, hi) {
+  return Math.min(hi, Math.max(lo, v));
+}
+
+/* Single sanitization choke point: coerce the number field against its
+   paired range's bounds, snap to step, and write both back. All reads in
+   calc() must go through this so junk input can never reach output. */
+function readNum(id, rangeId) {
+  const r = $(rangeId), n = $(id);
+  const min = +r.min, max = +r.max, step = +r.step || 1;
+  let v = +n.value;
+  if (!Number.isFinite(v)) v = +r.value;
+  v = clamp(v, min, max);
+  v = Math.round(v / step) * step;
+  n.value = v;
+  r.value = v;
+  return v;
+}
+
+function bindRange(rangeId, numId, opts = {}) {
+  const r = $(rangeId), n = $(numId);
+  const min = +r.min, max = +r.max, step = +r.step || 1;
+
+  const syncFromRange = () => {
+    n.value = r.value;
+    if (opts.onChange) opts.onChange();
+  };
+  const syncFromNum = () => {
+    let v = +n.value;
+    if (isNaN(v)) v = +r.value;
+    v = clamp(v, min, max);
+    // snap to step
+    v = Math.round(v / step) * step;
+    n.value = v;
+    r.value = v;
+    if (opts.onChange) opts.onChange();
+  };
+
+  r.addEventListener('input', syncFromRange);
+  n.addEventListener('change', syncFromNum);
+  n.addEventListener('blur', syncFromNum);
+}
+
+/* Enforce ageMin ≤ ageMax */
+function enforceAgeOrder(changed) {
+  let lo = +$('ageMin').value;
+  let hi = +$('ageMax').value;
+  if (lo > hi) {
+    if (changed === 'min') {
+      hi = lo;
+      $('ageMax').value = hi;
+      $('ageMaxVal').value = hi;
+    } else {
+      lo = hi;
+      $('ageMin').value = lo;
+      $('ageMinVal').value = lo;
+    }
+  }
+}
+
+/* ---------- distribution functions ---------- */
+function normCDF(x, mean, sd) {
+  return 0.5 * (1 + erf((x - mean) / (sd * Math.SQRT2)));
+}
+function erf(x) {
+  const s = x < 0 ? -1 : 1;
+  x = Math.abs(x);
+  const t = 1 / (1 + 0.3275911 * x);
+  const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741,
+        a4 = -1.453152027, a5 = 1.061405429;
+  return s * (1 - ((((a5 * t + a4) * t + a3) * t + a2) * t + a1) * t * Math.exp(-x * x));
+}
+
+function ageShare(lo, hi) {
+  // Female U.S. population by single-year-ish bins, ages 18–65, in millions.
+  // Roughly follows Census/ACS-style 2022 marginals (previously the 60–65
+  // tail was inflated ~50%).
+  const bins = [
+    [18, 19, 4.2],
+    [20, 24, 11.1],
+    [25, 29, 11.0],
+    [30, 34, 10.9],
+    [35, 39, 10.7],
+    [40, 44, 10.5],
+    [45, 49, 10.3],
+    [50, 54, 10.3],
+    [55, 59, 10.7],
+    [60, 64, 10.9],
+    [65, 65, 2.2]
+  ];
+  const total = bins.reduce((s, [, , w]) => s + w, 0); // ≈ 102.8 M
+  let share = 0;
+  for (const [bLo, bHi, w] of bins) {
+    const overlap = Math.max(0, Math.min(hi, bHi) - Math.max(lo, bLo) + 1);
+    const binWidth = bHi - bLo + 1;
+    if (overlap > 0) share += (overlap / binWidth) * (w / total);
+  }
+  return clamp(share, 0, 1);
+}
+
+/* U.S. women (18–65) in millions — drives the absolute-population readout. */
+const POP_BASE_MILLIONS = 102.8;
+
+/* Approximate share of U.S. women with no children, by age.
+   Editorial interpolation anchored to CPS/NCHS-style childlessness
+   marginals (completed-fertility childless ≈ 15% at 40–44). */
+function childlessShare(age) {
+  const pts = [[18, 0.87], [25, 0.66], [30, 0.42], [35, 0.27], [40, 0.18], [50, 0.15], [65, 0.14]];
+  if (age <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) {
+    if (age <= pts[i][0]) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+      return y0 + (y1 - y0) * ((age - x0) / (x1 - x0));
+    }
+  }
+  return pts[pts.length - 1][1];
+}
+
+function bmiShare(max) {
+  // Rough adult female BMI distribution (mean ≈ 30.5, sd ≈ 6.5)
+  return Math.max(0.03, Math.min(0.97, normCDF(max, 30.5, 6.5)));
+}
+
+function heightShare(maxInches) {
+  // Adult U.S. women mean height ≈ 64 in, sd ≈ 2.7 in
+  return Math.max(0.02, Math.min(0.99, normCDF(maxInches, 64.0, 2.7)));
+}
+
+function partnerShare(max, ageMid) {
+  // Cumulative share of women with ≤ max lifetime partners, CONDITIONED on
+  // age: interpolated between rough NSFG-anchored profiles at ages 22/35/55.
+  // The mid profile keeps the old anchors (mean ≈ 4 at ages 25–44; ~10% at
+  // 15+ partners). All three profiles are editorial approximations.
+  const T = [1, 2, 3, 4, 5, 7, 10, 15];
+  const YOUNG = [0.12, 0.28, 0.44, 0.57, 0.67, 0.80, 0.90, 0.96];
+  const MID   = [0.17, 0.30, 0.43, 0.52, 0.61, 0.72, 0.84, 0.90];
+  const OLD   = [0.08, 0.16, 0.26, 0.35, 0.44, 0.58, 0.72, 0.84];
+  const ZERO  = { young: 0.05, mid: 0.07, old: 0.03 };
+
+  const t = clamp((ageMid - 22) / (55 - 22), 0, 1);
+  let shares;
+  if (t <= 0.5) {
+    const u = t * 2;
+    shares = YOUNG.map((v, i) => v + (MID[i] - v) * u);
+  } else {
+    const u = (t - 0.5) * 2;
+    shares = MID.map((v, i) => v + (OLD[i] - v) * u);
+  }
+  const zeroShare = t <= 0.5
+    ? ZERO.young + (ZERO.mid - ZERO.young) * t * 2
+    : ZERO.mid + (ZERO.old - ZERO.mid) * (t - 0.5) * 2;
+
+  let idx = -1;
+  for (let i = 0; i < T.length; i++) {
+    if (T[i] <= max) idx = i;
+  }
+  return idx === -1 ? zeroShare : shares[idx];
+}
+
+function tattooShare(maxPct) {
+  // Approximate cumulative share of U.S. women with ≤ maxPct body coverage.
+  // Anchored to Pew 2023: ~38% of women have ≥1 tattoo (so ~62% have 0%).
+  // Among tattooed women, most coverage is small (<5–10% of body surface);
+  // extensive / large-area coverage is uncommon.
+  if (maxPct <= 0)  return 0.62;   // no tattoos
+  if (maxPct <= 2)  return 0.78;   // tiny / discrete
+  if (maxPct <= 5)  return 0.88;   // small
+  if (maxPct <= 10) return 0.94;   // moderate (e.g. half-sleeve equivalent area)
+  if (maxPct <= 20) return 0.97;
+  if (maxPct <= 30) return 0.985;
+  return 0.995;                   // almost everyone is under very high coverage
+}
+
+/* ---------- main calculation ---------- */
+function calc() {
+  enforceAgeOrder();
+
+  // Sanitize every numeric input through a single choke point.
+  // readNum coerces, clamps to the paired range's bounds, snaps to step,
+  // and writes the corrected value back into the field — neutralising
+  // any HTML/NaN that might have been typed directly.
+  const lo   = readNum('ageMinVal', 'ageMin');
+  const hi   = readNum('ageMaxVal', 'ageMax');
+  const mid  = (lo + hi) / 2;
+  const bmi  = readNum('bmi',      'bmi');
+  const hgt  = readNum('height',   'height');
+  const part = readNum('partners', 'partners');
+  const tat  = readNum('tattoos',  'tattoos');
+
+  const factors = [];
+  const warnings = [];
+  let p = 1;
+
+  // Age
+  let q = ageShare(lo, hi);
+  p *= q;
+  factors.push([`Age ${lo}–${hi}`, q]);
+
+  // BMI (editorial)
+  q = bmiShare(bmi);
+  p *= q;
+  factors.push([`BMI ≤ ${bmi} (est.)`, q]);
+
+  // Height (editorial)
+  q = heightShare(hgt);
+  p *= q;
+  factors.push([`Height ≤ ${hgt} in (est.)`, q]);
+
+  // Partners — now age-conditioned
+  q = partnerShare(part, mid);
+  p *= q;
+  factors.push([`Lifetime partners ≤ ${part} (est., age-adjusted)`, q]);
+
+  // Tattoo coverage (editorial step function — no survey measures body %)
+  q = tattooShare(tat);
+  p *= q;
+  factors.push([`Tattoo coverage ≤ ${tat}% (est.)`, q]);
+
+  // Children
+  const kids = $('kids').value;
+  if (kids === 'none') {
+    q = childlessShare(mid);
+    p *= q;
+    factors.push([`No children (age-adjusted, est.)`, q]);
+  } else if (kids !== 'any') {
+    q = kids === 'one' ? 0.16 : kids === 'two' ? 0.24 : 0.17;
+    p *= q;
+    factors.push([`Children: ${kids} (est., not age-adjusted)`, q]);
+  }
+
+  // Not currently married — rough proxy for availability
+  if ($('single').checked) {
+    q = 0.50;
+    p *= q;
+    factors.push(['Not currently married (proxy, est.)', q]);
+  }
+
+  // Non-smoker (CDC: ~12% of adult women smoke)
+  if ($('smoke').checked) {
+    q = 0.88;
+    p *= q;
+    factors.push(['Non-smoker (est., ~88%)', q]);
+  }
+
+  // No current illicit drug use (NSDUH-style: ~15% of adults)
+  if ($('drugs').checked) {
+    q = 0.85;
+    p *= q;
+    factors.push(['No current illicit drug use (est., ~85%)', q]);
+  }
+
+  // Primarily opposite-sex attracted (~8–10% LGBT identification women)
+  if ($('straight').checked) {
+    q = 0.92;
+    p *= q;
+    factors.push(['Primarily opposite-sex attracted (est.)', q]);
+  }
+
+  // ---- correlation warnings ----
+  if (kids === 'none' && mid < 34)
+    warnings.push('Younger women are far more likely to be childless; these criteria overlap heavily.');
+  if ($('single').checked && hi <= 38)
+    warnings.push('Unmarried / never-married share drops steeply with age; the true pool is likely larger.');
+  if (part <= 3 && mid < 32)
+    warnings.push('Younger women have had fewer years to accumulate partners; the true pool is likely larger.');
+  if ($('smoke').checked && $('drugs').checked)
+    warnings.push('Smoking and drug use are positively correlated; true combined share is likely lower than the product of marginals.');
+  if ($('smoke').checked && $('drugs').checked && kids === 'none' && mid < 34)
+    warnings.push('Multiple correlated lifestyle + life-course filters are active; results may underestimate the pool substantially.');
+
+  // ---- display ----
+  if (!Number.isFinite(p) || p < 0) {
+    $('pct').textContent = '—';
+    $('ratio').textContent = 'Invalid input';
+    $('population').textContent = '';
+    $('fill').style.width = '0%';
+    $('breakdown').textContent = '';
+    $('warnings').textContent = '';
+    return;
+  }
+
+  const pct = p * 100;
+  const pop = POP_BASE_MILLIONS * 1e6 * p;
+
+  $('pct').textContent =
+    pct < 0.01 ? pct.toFixed(3) + '%' :
+    pct < 1    ? pct.toFixed(2) + '%' :
+                 pct.toFixed(1) + '%';
+
+  $('ratio').textContent = p > 0
+    ? 'About 1 in ' + Math.max(1, Math.round(1 / p)).toLocaleString() + ' women'
+    : 'Less than 1 in a billion';
+
+  $('population').textContent =
+    'Estimated U.S. women (18–65) matching: ' + Math.round(pop).toLocaleString();
+
+  // Bar: 50% fills the bar (visual only)
+  $('fill').style.width = Math.min(100, Math.max(0, pct * 2)) + '%';
+
+  // Breakdown — DOM-safe (no innerHTML)
+  const bd = $('breakdown');
+  bd.textContent = '';
+  for (const [label, share] of factors) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const sLabel = document.createElement('span');
+    sLabel.textContent = label;
+    const sVal = document.createElement('strong');
+    sVal.textContent = (share * 100).toFixed(1) + '%';
+    row.append(sLabel, sVal);
+    bd.appendChild(row);
+  }
+
+  // Warnings — DOM-safe
+  const wl = $('warnings');
+  wl.textContent = '';
+  for (const msg of warnings) {
+    const li = document.createElement('li');
+    li.textContent = msg;
+    wl.appendChild(li);
+  }
+}
+
+/* ---------- wire everything up ---------- */
+bindRange('ageMin', 'ageMinVal', {
+  onChange() { enforceAgeOrder('min'); calc(); }
+});
+bindRange('ageMax', 'ageMaxVal', {
+  onChange() { enforceAgeOrder('max'); calc(); }
+});
+bindRange('bmi', 'bmiVal', { onChange: calc });
+bindRange('height', 'heightVal', { onChange: calc });
+bindRange('partners', 'partnersVal', { onChange: calc });
+bindRange('tattoos', 'tattoosVal', { onChange: calc });
+
+$('kids').addEventListener('change', calc);
+$('single').addEventListener('change', calc);
+$('smoke').addEventListener('change', calc);
+$('drugs').addEventListener('change', calc);
+$('straight').addEventListener('change', calc);
+
+// Form submit (replaces inline onclick — CSP-safe)
+$('criteria').addEventListener('submit', function (e) {
+  e.preventDefault();
+  calc();
+});
+
+// Initial run
+calc();
+</script>
+</body>
+</html>
+
