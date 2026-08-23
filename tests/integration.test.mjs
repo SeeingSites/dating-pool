@@ -24,9 +24,9 @@ describe('default input', () => {
     assert.ok(r.pop >= 1_000_000 && r.pop <= 6_000_000,
       `default pop = ${r.pop}`);
   });
-  it('default has 9 factors (age, bmi, height, partners, tattoos, single, straight)', () => {
+  it('default has 8 factors (age, bmi, height, std, partners, tattoos, single, straight)', () => {
     const r = calcCore(DEFAULT_INPUT);
-    assert.equal(r.factors.length, 7, `factors: ${r.factors.map(f=>f[0]).join(', ')}`);
+    assert.equal(r.factors.length, 8, `factors: ${r.factors.map(f=>f[0]).join(', ')}`);
   });
   it('default generates correlation warnings (kids=any, young-ish, single)', () => {
     const r = calcCore(DEFAULT_INPUT);
@@ -193,24 +193,24 @@ describe('factor structure', () => {
 });
 
 // ---------------------------------------------------------------------------
-// StdDev slider effect
+// STD prevalence slider
 // ---------------------------------------------------------------------------
-describe('stdDev slider', () => {
-  it('wider spread (stdDev=2) gives larger pool than baseline (stdDev=1)', () => {
-    const baseline = calcCore({ ...DEFAULT_INPUT, stdDev: 1 });
-    const wide = calcCore({ ...DEFAULT_INPUT, stdDev: 2 });
-    assert.ok(wide.pct > baseline.pct,
-      `wide(${wide.pct.toFixed(2)}%) should be > baseline(${baseline.pct.toFixed(2)}%)`);
+describe('stdPrev slider', () => {
+  it('higher STD prevalence reduces pool', () => {
+    const low = calcCore({ ...DEFAULT_INPUT, stdPrev: 5 });
+    const high = calcCore({ ...DEFAULT_INPUT, stdPrev: 30 });
+    assert.ok(low.pct > high.pct,
+      `low-std(${low.pct.toFixed(2)}%) should be > high-std(${high.pct.toFixed(2)}%)`);
   });
-  it('narrower spread (stdDev=0.5) gives smaller pool than baseline', () => {
-    const baseline = calcCore({ ...DEFAULT_INPUT, stdDev: 1 });
-    const narrow = calcCore({ ...DEFAULT_INPUT, stdDev: 0.5 });
-    assert.ok(narrow.pct < baseline.pct,
-      `narrow(${narrow.pct.toFixed(2)}%) should be < baseline(${baseline.pct.toFixed(2)}%)`);
+  it('stdPrev=0 has no STD filtering effect', () => {
+    const r0 = calcCore({ ...DEFAULT_INPUT, stdPrev: 0 });
+    const r13 = calcCore({ ...DEFAULT_INPUT, stdPrev: 13 });
+    assert.ok(r0.pct > r13.pct,
+      `stdPrev=0(${r0.pct.toFixed(2)}%) should be > stdPrev=13(${r13.pct.toFixed(2)}%)`);
   });
-  it('stdDev is reflected in factor labels', () => {
-    const r = calcCore({ ...DEFAULT_INPUT, stdDev: 1.5 });
-    const bmiFactor = r.factors.find(f => f[0].includes('BMI'));
-    assert.ok(bmiFactor, 'BMI factor should exist');
+  it('stdPrev factor appears in breakdown', () => {
+    const r = calcCore({ ...DEFAULT_INPUT, stdPrev: 20 });
+    const has = r.factors.some(f => f[0].includes('STD-free'));
+    assert.ok(has, 'STD-free factor should exist');
   });
 });

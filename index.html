@@ -119,12 +119,12 @@ footer{color:var(--muted);font-size:12px;margin-top:18px;line-height:1.5}
 
     <div class="grid" style="margin-top:14px">
       <div>
-        <label>Distribution spread <span class="unit">(std dev multiplier)</span>
-          <span class="hint">Scales the spread of BMI &amp; height distributions. 1.0 = NHANES baseline; higher = more women in the tails.</span>
+        <label>STD prevalence adjustment <span class="unit">(% of women)</span>
+          <span class="hint">Est. combined prevalence of common STDs among U.S. women (CDC). 13% ≈ baseline; higher excludes more.</span>
         </label>
         <div class="range-row">
-          <input id="stdDev" type="range" min="0.5" max="3" step="0.1" value="1" aria-label="Distribution spread multiplier">
-          <input id="stdDevVal" type="number" min="0.5" max="3" step="0.1" value="1" aria-label="Distribution spread multiplier (number)">
+          <input id="stdPrev" type="range" min="0" max="100" step="1" value="13" aria-label="STD prevalence adjustment">
+          <input id="stdPrevVal" type="number" min="0" max="100" step="1" value="13" aria-label="STD prevalence adjustment (number)">
         </div>
       </div>
       <div></div>
@@ -136,8 +136,8 @@ footer{color:var(--muted);font-size:12px;margin-top:18px;line-height:1.5}
           <span class="hint">Based on NSFG-style U.S. survey distributions; this is the least precise component.</span>
         </label>
         <div class="range-row">
-          <input id="partners" type="range" min="0" max="30" value="5" aria-label="Maximum lifetime sexual partners">
-          <input id="partnersVal" type="number" min="0" max="30" value="5" aria-label="Maximum lifetime sexual partners (number)">
+          <input id="partners" type="range" min="0" max="999" value="5" aria-label="Maximum lifetime sexual partners">
+          <input id="partnersVal" type="number" min="0" max="999" value="5" aria-label="Maximum lifetime sexual partners (number)">
         </div>
       </div>
       <div>
@@ -193,7 +193,7 @@ footer{color:var(--muted);font-size:12px;margin-top:18px;line-height:1.5}
       (1) <strong>Direction of bias:</strong> all factors are treated as independent, but most are positively correlated — younger women are far less likely to be married or have children, fewer lifetime partners cluster with younger ages, and smokers/drug users overlap. Multiplying marginals under independence therefore systematically <em>underestimates</em> pools built from correlated criteria; treat such results as rough lower bounds. The calculator lists triggered correlations above the results.
       (2) <strong>Partner counts</strong> are conditioned on the midpoint of your selected age range via interpolation between rough NSFG-anchored profiles; NSFG reports a mean of about 4 opposite-sex male partners among U.S. women ages 25–44 (medians are lower — roughly 3), and on the order of 1 in 10 women report 15+ partners.
       (3) <strong>Tattoo coverage:</strong> no survey measures % of body surface tattooed; the step function is an editorial construction loosely anchored to Pew Research Center 2023 (~38% of U.S. women have at least one tattoo).
-      (4) <strong>Editorial constants:</strong> smoking (~12% of adult women smoke, CDC), past-month illicit drug use (~15%, NSDUH-style marginals), not-currently-married share, sexual-orientation share, and parity shares for exactly-1 / exactly-2 / 3+ children are editorial approximations of public marginals, not sourced joint statistics; parity shares are also not age-adjusted.
+      (4) <strong>Editorial constants:</strong> smoking (~12% of adult women smoke, CDC), past-month illicit drug use (~15%, NSDUH-style marginals), not-currently-married share, sexual-orientation share, parity shares for exactly-1 / exactly-2 / 3+ children, and combined STD prevalence (~13% among women 18–44, CDC) are editorial approximations of public marginals, not sourced joint statistics; parity and STD shares are also not age-adjusted.
       Real-world dating availability is lower/different because geography, attraction, mutual interest and dating behavior are not captured here.
     </footer>
   </div>
@@ -394,7 +394,7 @@ function calc() {
   const hgt   = readNum('height',   'height');
   const part  = readNum('partners', 'partners');
   const tat   = readNum('tattoos',  'tattoos');
-  const sdFac = readNum('stdDevVal', 'stdDev');
+  const stdP  = readNum('stdPrevVal', 'stdPrev');
 
   const factors = [];
   const warnings = [];
@@ -406,14 +406,19 @@ function calc() {
   factors.push([`Age ${lo}–${hi}`, q]);
 
   // BMI (editorial)
-  q = bmiShare(bmi, sdFac);
+  q = bmiShare(bmi);
   p *= q;
   factors.push([`BMI ≤ ${bmi} (est.)`, q]);
 
   // Height (editorial)
-  q = heightShare(hgt, sdFac);
+  q = heightShare(hgt);
   p *= q;
   factors.push([`Height ≤ ${hgt} in (est.)`, q]);
+
+  // STD prevalence (CDC: ~13% combined prevalence among women 18–44)
+  q = (100 - stdP) / 100;
+  p *= q;
+  factors.push([`STD-free (est., ~${100 - stdP}%)`, q]);
 
   // Partners — now age-conditioned
   q = partnerShare(part, mid);
@@ -541,7 +546,7 @@ bindRange('bmi', 'bmiVal', { onChange: calc });
 bindRange('height', 'heightVal', { onChange: calc });
 bindRange('partners', 'partnersVal', { onChange: calc });
 bindRange('tattoos', 'tattoosVal', { onChange: calc });
-bindRange('stdDev', 'stdDevVal', { onChange: calc });
+bindRange('stdPrev', 'stdPrevVal', { onChange: calc });
 
 $('kids').addEventListener('change', calc);
 $('single').addEventListener('change', calc);

@@ -34,9 +34,9 @@ export function calcCore(input) {
 
   const bmi   = clamp(input.bmi, 18, 99);
   const hgt   = clamp(input.height, 58, 99);
-  const part  = clamp(input.partners, 0, 30);
+  const part  = clamp(input.partners, 0, 999);
   const tat   = clamp(input.tattoos, 0, 100);
-  const sdFac = clamp(input.stdDev ?? 1, 0.5, 3);
+  const stdP  = clamp(input.stdPrev ?? 13, 0, 100);
 
   const factors = [];
   const warnings = [];
@@ -48,14 +48,19 @@ export function calcCore(input) {
   factors.push([`Age ${lo}–${hi}`, q]);
 
   // BMI
-  q = bmiShare(bmi, sdFac);
+  q = bmiShare(bmi);
   p *= q;
   factors.push([`BMI ≤ ${bmi} (est.)`, q]);
 
   // Height
-  q = heightShare(hgt, sdFac);
+  q = heightShare(hgt);
   p *= q;
   factors.push([`Height ≤ ${hgt} in (est.)`, q]);
+
+  // STD prevalence (CDC: ~13% combined prevalence among women 18–44)
+  q = (100 - stdP) / 100;
+  p *= q;
+  factors.push([`STD-free (est., ~${100 - stdP}%)`, q]);
 
   // Partners
   q = partnerShare(part, mid);
@@ -140,7 +145,7 @@ export const DEFAULT_INPUT = {
   height: 72,
   partners: 5,
   tattoos: 10,
-  stdDev: 1,
+  stdPrev: 13,
   kids: 'any',
   single: true,
   smoke: false,
