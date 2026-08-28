@@ -20,7 +20,8 @@ import {
  * @param {number} input.height        58–78 (inches)
  * @param {number} input.partners      0–30
  * @param {number} input.tattoos       0–100 (%)
- * @param {'any'|'none'|'one'|'two'|'threeplus'} input.kids
+ * @param {boolean} input.stdActive    "Exclude current active STD infection" checkbox
+ * @param {boolean} input.hasChildren  "Has children" checkbox
  * @param {boolean} input.single       "Not currently married" checkbox
  * @param {boolean} input.smoke        "Exclude smokers" checkbox
  * @param {boolean} input.drugs        "Exclude drug users" checkbox
@@ -36,8 +37,8 @@ export function calcCore(input) {
   const hgt   = clamp(input.height, 58, 99);
   const part  = clamp(input.partners, 0, 999);
   const tat   = clamp(input.tattoos, 0, 100);
-  const stdType   = input.stdType   || 'none';
-  const stdWindow = input.stdWindow || 'active';
+  const stdActive = input.stdActive || false;
+  const hasChildren = input.hasChildren || false;
 
   const factors = [];
   const warnings = [];
@@ -59,10 +60,10 @@ export function calcCore(input) {
   factors.push([`Height ≤ ${hgt} in (est.)`, q]);
 
   // STD prevalence — age-conditioned
-  if (stdType !== 'none') {
-    q = 1 - stdPrevalence(mid, stdType, stdWindow);
+  if (stdActive) {
+    q = 1 - stdPrevalence(mid, 'combined', 'active');
     p *= q;
-    factors.push([`STD-free: ${stdType} (${stdWindow})`, q]);
+    factors.push(['Exclude current active STD infection (est.)', q]);
   }
 
   // Partners
@@ -76,15 +77,10 @@ export function calcCore(input) {
   factors.push([`Tattoo coverage ≤ ${tat}% (est.)`, q]);
 
   // Children
-  const kids = input.kids;
-  if (kids === 'none') {
-    q = childlessShare(mid);
+  if (hasChildren) {
+    q = 1 - childlessShare(mid);
     p *= q;
-    factors.push(['No children (age-adjusted, est.)', q]);
-  } else if (kids !== 'any') {
-    q = kids === 'one' ? 0.16 : kids === 'two' ? 0.24 : 0.17;
-    p *= q;
-    factors.push([`Children: ${kids} (est., not age-adjusted)`, q]);
+    factors.push(['Has children (age-adjusted, est.)', q]);
   }
 
   // Not currently married
@@ -116,15 +112,15 @@ export function calcCore(input) {
   }
 
   // Correlation warnings
-  if (kids === 'none' && mid < 34)
-    warnings.push('Younger women are far more likely to be childless; these criteria overlap heavily.');
+  if (hasChildren && mid < 34)
+    warnings.push('Younger women are far less likely to have children; these criteria overlap heavily.');
   if (input.single && hi <= 38)
     warnings.push('Unmarried / never-married share drops steeply with age; the true pool is likely larger.');
   if (part <= 3 && mid < 32)
     warnings.push('Younger women have had fewer years to accumulate partners; the true pool is likely larger.');
   if (input.smoke && input.drugs)
     warnings.push('Smoking and drug use are positively correlated; true combined share is likely lower than the product of marginals.');
-  if (input.smoke && input.drugs && kids === 'none' && mid < 34)
+  if (input.smoke && input.drugs && hasChildren && mid < 34)
     warnings.push('Multiple correlated lifestyle + life-course filters are active; results may underestimate the pool substantially.');
 
   if (!Number.isFinite(p) || p < 0) {
@@ -174,9 +170,8 @@ export const DEFAULT_INPUT = {
   height: 72,
   partners: 5,
   tattoos: 10,
-  stdType: 'none',
-  stdWindow: 'active',
-  kids: 'any',
+  stdActive: false,
+  hasChildren: false,
   single: true,
   smoke: false,
   drugs: false,

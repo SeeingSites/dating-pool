@@ -127,29 +127,6 @@ footer{color:var(--muted);font-size:12px;margin-top:18px;line-height:1.5}
 
     <div class="grid" style="margin-top:14px">
       <div>
-        <label>STD filter <span class="hint">Age-conditioned prevalence from CDC/NHANES. Active = current/recent infection; Lifetime = ever had.</span></label>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-          <select id="stdType" aria-label="STD type">
-            <option value="none">No STD filter</option>
-            <option value="combined">Combined (any STD)</option>
-            <option value="chlamydia">Chlamydia</option>
-            <option value="hpv">HPV</option>
-            <option value="herpes">Herpes (HSV-2)</option>
-            <option value="gonorrhea">Gonorrhea</option>
-            <option value="syphilis">Syphilis</option>
-            <option value="hiv">HIV</option>
-          </select>
-          <select id="stdWindow" aria-label="STD exposure window">
-            <option value="active">Active / recent infection</option>
-            <option value="lifetime">Lifetime exposure</option>
-          </select>
-        </div>
-      </div>
-      <div></div>
-    </div>
-
-    <div class="grid" style="margin-top:14px">
-      <div>
         <label>Maximum lifetime sexual partners
           <span class="hint">Based on NSFG-style U.S. survey distributions; this is the least precise component.</span>
         </label>
@@ -158,16 +135,7 @@ footer{color:var(--muted);font-size:12px;margin-top:18px;line-height:1.5}
           <input id="partnersVal" type="number" min="0" max="999" value="5" aria-label="Maximum lifetime sexual partners (number)">
         </div>
       </div>
-      <div>
-        <label>Children</label>
-        <select id="kids" aria-label="Children requirement">
-          <option value="any">Any</option>
-          <option value="none">No children</option>
-          <option value="one">Exactly 1</option>
-          <option value="two">Exactly 2</option>
-          <option value="threeplus">3 or more</option>
-        </select>
-      </div>
+      <div></div>
     </div>
 
     <div class="grid" style="margin-top:14px">
@@ -188,6 +156,8 @@ footer{color:var(--muted);font-size:12px;margin-top:18px;line-height:1.5}
       <label class="check"><input id="smoke" type="checkbox"> Exclude smokers</label>
       <label class="check"><input id="drugs" type="checkbox"> Exclude current illicit-drug users</label>
       <label class="check"><input id="straight" type="checkbox" checked> Heterosexual / primarily opposite-sex attracted</label>
+      <label class="check"><input id="stdActive" type="checkbox"> Exclude current active STD infection</label>
+      <label class="check"><input id="hasChildren" type="checkbox"> Has children</label>
     </div>
 
     <button type="submit">Calculate</button>
@@ -458,8 +428,6 @@ function calc() {
   const hgt   = readNum('height',   'height');
   const part  = readNum('partners', 'partners');
   const tat   = readNum('tattoos',  'tattoos');
-  const stdType   = $('stdType').value;
-  const stdWindow = $('stdWindow').value;
 
   const factors = [];
   const warnings = [];
@@ -481,10 +449,10 @@ function calc() {
   factors.push([`Height ≤ ${hgt} in (est.)`, q]);
 
   // STD prevalence — age-conditioned from CDC/NHANES
-  if (stdType !== 'none') {
-    q = 1 - stdPrevalence(mid, stdType, stdWindow);
+  if ($('stdActive').checked) {
+    q = 1 - stdPrevalence(mid, 'combined', 'active');
     p *= q;
-    factors.push([`STD-free: ${stdType} (${stdWindow})`, q]);
+    factors.push(['Exclude current active STD infection (est.)', q]);
   }
 
   // Partners — now age-conditioned
@@ -498,15 +466,10 @@ function calc() {
   factors.push([`Tattoo coverage ≤ ${tat}% (est.)`, q]);
 
   // Children
-  const kids = $('kids').value;
-  if (kids === 'none') {
-    q = childlessShare(mid);
+  if ($('hasChildren').checked) {
+    q = 1 - childlessShare(mid);
     p *= q;
-    factors.push([`No children (age-adjusted, est.)`, q]);
-  } else if (kids !== 'any') {
-    q = kids === 'one' ? 0.16 : kids === 'two' ? 0.24 : 0.17;
-    p *= q;
-    factors.push([`Children: ${kids} (est., not age-adjusted)`, q]);
+    factors.push(['Has children (age-adjusted, est.)', q]);
   }
 
   // Not currently married — rough proxy for availability
@@ -538,15 +501,15 @@ function calc() {
   }
 
   // ---- correlation warnings ----
-  if (kids === 'none' && mid < 34)
-    warnings.push('Younger women are far more likely to be childless; these criteria overlap heavily.');
+  if ($('hasChildren').checked && mid < 34)
+    warnings.push('Younger women are far less likely to have children; these criteria overlap heavily.');
   if ($('single').checked && hi <= 38)
     warnings.push('Unmarried / never-married share drops steeply with age; the true pool is likely larger.');
   if (part <= 3 && mid < 32)
     warnings.push('Younger women have had fewer years to accumulate partners; the true pool is likely larger.');
   if ($('smoke').checked && $('drugs').checked)
     warnings.push('Smoking and drug use are positively correlated; true combined share is likely lower than the product of marginals.');
-  if ($('smoke').checked && $('drugs').checked && kids === 'none' && mid < 34)
+  if ($('smoke').checked && $('drugs').checked && $('hasChildren').checked && mid < 34)
     warnings.push('Multiple correlated lifestyle + life-course filters are active; results may underestimate the pool substantially.');
 
   // ---- display ----
@@ -613,10 +576,8 @@ bindRange('bmi', 'bmiVal', { onChange: calc });
 bindRange('height', 'heightVal', { onChange: calc });
 bindRange('partners', 'partnersVal', { onChange: calc });
 bindRange('tattoos', 'tattoosVal', { onChange: calc });
-$('stdType').addEventListener('change', calc);
-$('stdWindow').addEventListener('change', calc);
-
-$('kids').addEventListener('change', calc);
+$('stdActive').addEventListener('change', calc);
+$('hasChildren').addEventListener('change', calc);
 $('single').addEventListener('change', calc);
 $('smoke').addEventListener('change', calc);
 $('drugs').addEventListener('change', calc);
