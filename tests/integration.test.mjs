@@ -28,7 +28,7 @@ describe('default input', () => {
     const r = calcCore(DEFAULT_INPUT);
     assert.equal(r.factors.length, 7, `factors: ${r.factors.map(f=>f[0]).join(', ')}`);
   });
-  it('default generates correlation warnings (hasChildren=false, young-ish, single)', () => {
+  it('default generates correlation warnings (excludeChildren=false, young-ish, single)', () => {
     const r = calcCore(DEFAULT_INPUT);
     assert.ok(r.warnings.length > 0, 'expected at least one warning');
   });
@@ -43,7 +43,7 @@ describe('permissive input', () => {
       ...DEFAULT_INPUT,
       ageMin: 18, ageMax: 65,
       bmi: 45, height: 78, partners: 30, tattoos: 100,
-      hasChildren: false, single: false, smoke: false, drugs: false, straight: false,
+      excludeChildren: false, single: false, smoke: false, drugs: false, straight: false,
     });
     assert.ok(r.pct > 50, `permissive pct = ${r.pct.toFixed(1)}%`);
   });
@@ -53,11 +53,11 @@ describe('permissive input', () => {
 // Restrictive input — very few women should match
 // ---------------------------------------------------------------------------
 describe('restrictive input', () => {
-  it('narrow young age, low BMI, low partners, has children, non-smoker → pct < 1%', () => {
+  it('narrow young age, low BMI, low partners, non-smoker → pct < 1%', () => {
     const r = calcCore({
       ageMin: 25, ageMax: 29,
       bmi: 22, height: 64, partners: 2, tattoos: 0,
-      hasChildren: true, single: true, smoke: true, drugs: true, straight: true,
+      excludeChildren: false, single: true, smoke: true, drugs: true, straight: true,
     });
     assert.ok(r.pct < 1, `restrictive pct = ${r.pct.toFixed(3)}%`);
   });
@@ -65,28 +65,28 @@ describe('restrictive input', () => {
     const r = calcCore({
       ageMin: 25, ageMax: 25,
       bmi: 18, height: 58, partners: 0, tattoos: 0,
-      hasChildren: true, single: true, smoke: true, drugs: true, straight: true,
+      excludeChildren: false, single: true, smoke: true, drugs: true, straight: true,
     });
     assert.ok(r.pct < 0.1, `extreme pct = ${r.pct.toFixed(4)}%`);
   });
 });
 
 // ---------------------------------------------------------------------------
-// Children filter (boolean: hasChildren)
+// Children filter (boolean: excludeChildren)
 // ---------------------------------------------------------------------------
 describe('children filter', () => {
-  it('hasChildren=true uses age-adjusted share (1 - childlessShare)', () => {
-    const r = calcCore({ ...DEFAULT_INPUT, hasChildren: true });
-    // age 25-35 → childlessShare(30) ≈ 0.42, so 1-0.42 = 0.58, pool should shrink
-    assert.ok(r.pct < calcCore({ ...DEFAULT_INPUT, hasChildren: false }).pct,
-      'hasChildren=true should be smaller than hasChildren=false');
+  it('excludeChildren=true uses age-adjusted childlessShare', () => {
+    const r = calcCore({ ...DEFAULT_INPUT, excludeChildren: true });
+    // age 25-35 → childlessShare(30) ≈ 0.42, pool should shrink vs no filter
+    assert.ok(r.pct < calcCore({ ...DEFAULT_INPUT, excludeChildren: false }).pct,
+      'excludeChildren=true should be smaller than excludeChildren=false');
   });
-  it('hasChildren=true at age 18-24 uses lower hasChildren share → smaller pool', () => {
-    const young = calcCore({ ...DEFAULT_INPUT, ageMin: 18, ageMax: 24, hasChildren: true });
-    const old = calcCore({ ...DEFAULT_INPUT, ageMin: 40, ageMax: 44, hasChildren: true });
-    // younger women less likely to have children
-    assert.ok(young.pct < old.pct,
-      `young(${young.pct.toFixed(2)}%) should be < old(${old.pct.toFixed(2)}%)`);
+  it('excludeChildren=true at age 18-24 uses higher childlessShare → larger pool', () => {
+    const young = calcCore({ ...DEFAULT_INPUT, ageMin: 18, ageMax: 24, excludeChildren: true });
+    const old = calcCore({ ...DEFAULT_INPUT, ageMin: 40, ageMax: 44, excludeChildren: true });
+    // younger women MORE likely to be childless
+    assert.ok(young.pct > old.pct,
+      `young(${young.pct.toFixed(2)}%) should be > old(${old.pct.toFixed(2)}%)`);
   });
 });
 
@@ -135,9 +135,9 @@ describe('lifestyle filters', () => {
 // Correlation warnings
 // ---------------------------------------------------------------------------
 describe('warning generation', () => {
-  it('young + hasChildren triggers children warning', () => {
-    const r = calcCore({ ...DEFAULT_INPUT, ageMin: 25, ageMax: 29, hasChildren: true });
-    const hasWarning = r.warnings.some(w => w.includes('children') || w.includes('children'));
+  it('young + excludeChildren triggers children warning', () => {
+    const r = calcCore({ ...DEFAULT_INPUT, ageMin: 25, ageMax: 29, excludeChildren: true });
+    const hasWarning = r.warnings.some(w => w.includes('childless') || w.includes('childless'));
     assert.ok(hasWarning, `warnings: ${r.warnings.join(' | ')}`);
   });
   it('single + young triggers marital warning', () => {
@@ -151,7 +151,7 @@ describe('warning generation', () => {
     assert.ok(hasWarning, `warnings: ${r.warnings.join(' | ')}`);
   });
   it('older age + no young filters → no young-age warnings', () => {
-    const r = calcCore({ ...DEFAULT_INPUT, ageMin: 50, ageMax: 60, hasChildren: false, partners: 15 });
+    const r = calcCore({ ...DEFAULT_INPUT, ageMin: 50, ageMax: 60, excludeChildren: false, partners: 15 });
     const youngWarnings = r.warnings.filter(w =>
       w.includes('younger') || w.includes('Younger') || w.includes('fewer years'));
     assert.equal(youngWarnings.length, 0, `unexpected young warnings: ${youngWarnings}`);
@@ -220,5 +220,38 @@ describe('STD filter', () => {
     // young should have MORE chlamydia → LESS remaining pool
     assert.ok(young.pct < older.pct,
       `young(${young.pct.toFixed(2)}%) should be < older(${older.pct.toFixed(2)}%)`);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Sex work / OnlyFans filter (editorial age-conditioned)
+// ---------------------------------------------------------------------------
+describe('sex work filter', () => {
+  it('excludeSexWork filter reduces pool', () => {
+    const none = calcCore({ ...DEFAULT_INPUT, excludeSexWork: false });
+    const filtered = calcCore({ ...DEFAULT_INPUT, excludeSexWork: true });
+    assert.ok(none.pct > filtered.pct,
+      `none(${none.pct.toFixed(2)}%) should be > filtered(${filtered.pct.toFixed(2)}%)`);
+  });
+  it('excludeSexWork=false adds no sex work factor', () => {
+    const r = calcCore({ ...DEFAULT_INPUT, excludeSexWork: false });
+    const has = r.factors.some(f => f[0].includes('sex work') || f[0].includes('OnlyFans'));
+    assert.ok(!has, 'no sex work factor when excludeSexWork=false');
+  });
+  it('excludeSexWork=true appears in factor labels', () => {
+    const r = calcCore({ ...DEFAULT_INPUT, excludeSexWork: true });
+    const f = r.factors.find(f => f[0].includes('sex work') || f[0].includes('OnlyFans'));
+    assert.ok(f, 'sex work factor should exist');
+  });
+  it('excludeSexWork factor is age-sensitive (higher rate at younger ages)', () => {
+    const young = calcCore({ ...DEFAULT_INPUT, ageMin: 22, ageMax: 28, excludeSexWork: true });
+    const older = calcCore({ ...DEFAULT_INPUT, ageMin: 50, ageMax: 55, excludeSexWork: true });
+    // find the sex work factor and compare rates directly
+    const youngFactor = young.factors.find(f => f[0].includes('sex work') || f[0].includes('OnlyFans'));
+    const olderFactor = older.factors.find(f => f[0].includes('sex work') || f[0].includes('OnlyFans'));
+    assert.ok(youngFactor && olderFactor, 'both should have sex work factor');
+    // younger = more restrictive (lower share)
+    assert.ok(youngFactor[1] < olderFactor[1],
+      `young factor ${youngFactor[1].toFixed(3)} should be < older factor ${olderFactor[1].toFixed(3)}`);
   });
 });

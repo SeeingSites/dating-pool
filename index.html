@@ -157,7 +157,8 @@ footer{color:var(--muted);font-size:12px;margin-top:18px;line-height:1.5}
       <label class="check"><input id="drugs" type="checkbox"> Exclude current illicit-drug users</label>
       <label class="check"><input id="straight" type="checkbox" checked> Heterosexual / primarily opposite-sex attracted</label>
       <label class="check"><input id="stdActive" type="checkbox"> Exclude current active STD infection</label>
-      <label class="check"><input id="hasChildren" type="checkbox"> Has children</label>
+      <label class="check"><input id="excludeChildren" type="checkbox"> Exclude women with children</label>
+      <label class="check"><input id="excludeSexWork" type="checkbox"> Exclude sex workers / OnlyFans creators</label>
     </div>
 
     <button type="submit">Calculate</button>
@@ -466,10 +467,10 @@ function calc() {
   factors.push([`Tattoo coverage ≤ ${tat}% (est.)`, q]);
 
   // Children
-  if ($('hasChildren').checked) {
-    q = 1 - childlessShare(mid);
+  if ($('excludeChildren').checked) {
+    q = childlessShare(mid);
     p *= q;
-    factors.push(['Has children (age-adjusted, est.)', q]);
+    factors.push(['No children (age-adjusted, est.)', q]);
   }
 
   // Not currently married — rough proxy for availability
@@ -500,16 +501,34 @@ function calc() {
     factors.push(['Primarily opposite-sex attracted (est.)', q]);
   }
 
+  // Exclude sex workers / OnlyFans creators (editorial age-conditioned estimate)
+  // Sources: CDC 2022 (1.5% of women 15-44 sold sex in past year; 68% of female sex workers aged 18-25);
+  // Fondation Scelles (1-2M sex workers = 0.8-1.5% of female population);
+  // OnlyFans 2026 census: ~1.1M US female creators (~0.8% of women 18-65).
+  // Combined estimate peaks at ~3.5% for 18-25, tapering sharply with age.
+  if ($('excludeSexWork').checked) {
+    let swRate;
+    if (mid <= 25) swRate = 0.035;
+    else if (mid <= 30) swRate = 0.025;
+    else if (mid <= 35) swRate = 0.015;
+    else if (mid <= 45) swRate = 0.010;
+    else if (mid <= 55) swRate = 0.005;
+    else swRate = 0.003;
+    q = 1 - swRate;
+    p *= q;
+    factors.push(['No sex work / OnlyFans (editorial est.)', q]);
+  }
+
   // ---- correlation warnings ----
-  if ($('hasChildren').checked && mid < 34)
-    warnings.push('Younger women are far less likely to have children; these criteria overlap heavily.');
+  if ($('excludeChildren').checked && mid < 34)
+    warnings.push('Younger women are far more likely to be childless; these criteria overlap heavily.');
   if ($('single').checked && hi <= 38)
     warnings.push('Unmarried / never-married share drops steeply with age; the true pool is likely larger.');
   if (part <= 3 && mid < 32)
     warnings.push('Younger women have had fewer years to accumulate partners; the true pool is likely larger.');
   if ($('smoke').checked && $('drugs').checked)
     warnings.push('Smoking and drug use are positively correlated; true combined share is likely lower than the product of marginals.');
-  if ($('smoke').checked && $('drugs').checked && $('hasChildren').checked && mid < 34)
+  if ($('smoke').checked && $('drugs').checked && $('excludeChildren').checked && mid < 34)
     warnings.push('Multiple correlated lifestyle + life-course filters are active; results may underestimate the pool substantially.');
 
   // ---- display ----
@@ -577,7 +596,8 @@ bindRange('height', 'heightVal', { onChange: calc });
 bindRange('partners', 'partnersVal', { onChange: calc });
 bindRange('tattoos', 'tattoosVal', { onChange: calc });
 $('stdActive').addEventListener('change', calc);
-$('hasChildren').addEventListener('change', calc);
+$('excludeChildren').addEventListener('change', calc);
+$('excludeSexWork').addEventListener('change', calc);
 $('single').addEventListener('change', calc);
 $('smoke').addEventListener('change', calc);
 $('drugs').addEventListener('change', calc);

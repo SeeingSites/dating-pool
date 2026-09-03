@@ -20,12 +20,13 @@ import {
  * @param {number} input.height        58–78 (inches)
  * @param {number} input.partners      0–30
  * @param {number} input.tattoos       0–100 (%)
- * @param {boolean} input.stdActive    "Exclude current active STD infection" checkbox
- * @param {boolean} input.hasChildren  "Has children" checkbox
- * @param {boolean} input.single       "Not currently married" checkbox
- * @param {boolean} input.smoke        "Exclude smokers" checkbox
- * @param {boolean} input.drugs        "Exclude drug users" checkbox
- * @param {boolean} input.straight     "Heterosexual" checkbox
+ * @param {boolean} input.stdActive         "Exclude current active STD infection" checkbox
+ * @param {boolean} input.excludeChildren   "Exclude women with children" checkbox
+ * @param {boolean} input.excludeSexWork    "Exclude sex workers / OnlyFans creators" checkbox
+ * @param {boolean} input.single            "Not currently married" checkbox
+ * @param {boolean} input.smoke             "Exclude smokers" checkbox
+ * @param {boolean} input.drugs             "Exclude drug users" checkbox
+ * @param {boolean} input.straight          "Heterosexual" checkbox
  * @returns {{ pct, ratio, pop, p, factors, warnings, valid }}
  */
 export function calcCore(input) {
@@ -38,7 +39,8 @@ export function calcCore(input) {
   const part  = clamp(input.partners, 0, 999);
   const tat   = clamp(input.tattoos, 0, 100);
   const stdActive = input.stdActive || false;
-  const hasChildren = input.hasChildren || false;
+  const excludeChildren = input.excludeChildren || false;
+  const excludeSexWork = input.excludeSexWork || false;
 
   const factors = [];
   const warnings = [];
@@ -77,10 +79,10 @@ export function calcCore(input) {
   factors.push([`Tattoo coverage ≤ ${tat}% (est.)`, q]);
 
   // Children
-  if (hasChildren) {
-    q = 1 - childlessShare(mid);
+  if (excludeChildren) {
+    q = childlessShare(mid);
     p *= q;
-    factors.push(['Has children (age-adjusted, est.)', q]);
+    factors.push(['No children (age-adjusted, est.)', q]);
   }
 
   // Not currently married
@@ -111,16 +113,34 @@ export function calcCore(input) {
     factors.push(['Primarily opposite-sex attracted (est.)', q]);
   }
 
+  // Exclude sex workers / OnlyFans creators (editorial age-conditioned estimate)
+  // Sources: CDC 2022 (1.5% of women 15-44 sold sex in past year; 68% of female sex workers aged 18-25);
+  // Fondation Scelles (1-2M sex workers = 0.8-1.5% of female population);
+  // OnlyFans 2026 census: ~1.1M US female creators (~0.8% of women 18-65).
+  // Combined estimate peaks at ~3.5% for 18-25, tapering sharply with age.
+  if (excludeSexWork) {
+    let swRate;
+    if (mid <= 25) swRate = 0.035;
+    else if (mid <= 30) swRate = 0.025;
+    else if (mid <= 35) swRate = 0.015;
+    else if (mid <= 45) swRate = 0.010;
+    else if (mid <= 55) swRate = 0.005;
+    else swRate = 0.003;
+    q = 1 - swRate;
+    p *= q;
+    factors.push(['No sex work / OnlyFans (editorial est.)', q]);
+  }
+
   // Correlation warnings
-  if (hasChildren && mid < 34)
-    warnings.push('Younger women are far less likely to have children; these criteria overlap heavily.');
+  if (excludeChildren && mid < 34)
+    warnings.push('Younger women are far more likely to be childless; these criteria overlap heavily.');
   if (input.single && hi <= 38)
     warnings.push('Unmarried / never-married share drops steeply with age; the true pool is likely larger.');
   if (part <= 3 && mid < 32)
     warnings.push('Younger women have had fewer years to accumulate partners; the true pool is likely larger.');
   if (input.smoke && input.drugs)
     warnings.push('Smoking and drug use are positively correlated; true combined share is likely lower than the product of marginals.');
-  if (input.smoke && input.drugs && hasChildren && mid < 34)
+  if (input.smoke && input.drugs && excludeChildren && mid < 34)
     warnings.push('Multiple correlated lifestyle + life-course filters are active; results may underestimate the pool substantially.');
 
   if (!Number.isFinite(p) || p < 0) {
@@ -171,7 +191,8 @@ export const DEFAULT_INPUT = {
   partners: 5,
   tattoos: 10,
   stdActive: false,
-  hasChildren: false,
+  excludeChildren: false,
+  excludeSexWork: false,
   single: true,
   smoke: false,
   drugs: false,
