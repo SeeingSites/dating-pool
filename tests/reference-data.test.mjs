@@ -9,7 +9,7 @@ import {
   heightShare,
   partnerShare,
   tattooShare,
-} from '../functions.mjs';
+} from '../calc-core.mjs';
 
 // Helper: assert value is within [lo, hi] with a clear message
 function assertRange(actual, lo, hi, msg) {

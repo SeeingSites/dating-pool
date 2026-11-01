@@ -10,7 +10,7 @@ import {
   heightShare,
   partnerShare,
   tattooShare,
-} from '../functions.mjs';
+} from '../calc-core.mjs';
 
 // ---------------------------------------------------------------------------
 // clamp

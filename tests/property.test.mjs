@@ -8,7 +8,7 @@ import {
   heightShare,
   partnerShare,
   tattooShare,
-} from '../functions.mjs';
+} from '../calc-core.mjs';
 
 // ---------------------------------------------------------------------------
 // All share functions must return values in [0, 1]
