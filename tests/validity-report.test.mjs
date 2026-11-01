@@ -9,7 +9,7 @@ import {
   heightShare,
   partnerShare,
   tattooShare,
-} from '../functions.mjs';
+} from '../calc-core.mjs';
 import { calcCore, DEFAULT_INPUT } from '../calc-core.mjs';
 
 // ---------------------------------------------------------------------------

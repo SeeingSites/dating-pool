@@ -1,0 +1,3 @@
+# Not needed on the deployed static site
+tests/
+.github/

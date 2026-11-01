@@ -10,5 +10,8 @@
     "test:edge": "node --test tests/edge-cases.test.mjs",
     "test:integration": "node --test tests/integration.test.mjs",
     "test:report": "node --test tests/validity-report.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
