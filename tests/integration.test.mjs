@@ -265,3 +265,15 @@ describe('number formatting', () => {
     assert.match(populationText, /: \d{1,3}(,\d{3})+$/);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Ages are limited to the 18–65 range the population data covers
+// ---------------------------------------------------------------------------
+describe('age range', () => {
+  it('ages above 65 clamp to 65 instead of producing an empty pool', () => {
+    const r = calcCore({ ...DEFAULT_INPUT, ageMin: 70, ageMax: 90 });
+    assert.equal(r.valid, true);
+    assert.ok(r.pop > 0, `pop = ${r.pop}`);
+    assert.equal(r.factors[0][0], 'Age 65–65');
+  });
+});
