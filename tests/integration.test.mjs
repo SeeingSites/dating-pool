@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { calcCore, DEFAULT_INPUT } from '../calc-core.mjs';
+import { calcCore, DEFAULT_INPUT, formatResult } from '../calc-core.mjs';
 
 // ---------------------------------------------------------------------------
 // Default values
@@ -253,5 +253,15 @@ describe('sex work filter', () => {
     // younger = more restrictive (lower share)
     assert.ok(youngFactor[1] < olderFactor[1],
       `young factor ${youngFactor[1].toFixed(3)} should be < older factor ${olderFactor[1].toFixed(3)}`);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Number formatting is pinned to en-US regardless of the visitor's locale
+// ---------------------------------------------------------------------------
+describe('number formatting', () => {
+  it('population uses comma thousands separators', () => {
+    const { populationText } = formatResult(calcCore(DEFAULT_INPUT));
+    assert.match(populationText, /: \d{1,3}(,\d{3})+$/);
   });
 });

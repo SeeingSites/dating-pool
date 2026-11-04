@@ -12,6 +12,6 @@
     "test:report": "node --test tests/validity-report.test.mjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   }
 }

@@ -188,7 +188,7 @@ describe('validity audit', () => {
     lines.push(`- Input: age 25–35, BMI ≤27, height ≤72in, partners ≤5, tattoos ≤10%,`);
     lines.push(`  kids=any, single=true, smoke=false, drugs=false, straight=true`);
     lines.push(`- Estimated pool: **${r.pct.toFixed(2)}%** (${r.ratio})`);
-    lines.push(`- Absolute: ~${Math.round(r.pop).toLocaleString()} women`);
+    lines.push(`- Absolute: ~${Math.round(r.pop).toLocaleString("en-US")} women`);
     lines.push(`- Warnings: ${r.warnings.length}`);
     lines.push('');
 
