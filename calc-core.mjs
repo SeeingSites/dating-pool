@@ -301,7 +301,7 @@ export function calcCore(input) {
   const pct = p * 100;
   const pop = POP_BASE_MILLIONS * 1e6 * p;
   const ratio = p > 0
-    ? `About 1 in ${Math.max(1, Math.round(1 / p)).toLocaleString()} women`
+    ? `About 1 in ${Math.max(1, Math.round(1 / p)).toLocaleString("en-US")} women`
     : 'Less than 1 in a billion';
 
   return { valid: true, pct, ratio, pop, p, factors, warnings };
@@ -337,7 +337,7 @@ export function formatResult(result) {
   return {
     pctText,
     ratioText: result.ratio,
-    populationText: 'Estimated U.S. women (18–65) matching: ' + Math.round(pop).toLocaleString(),
+    populationText: 'Estimated U.S. women (18–65) matching: ' + Math.round(pop).toLocaleString("en-US"),
     // Bar: 50% fills the bar (visual only)
     fillWidth: Math.min(100, Math.max(0, pct * 2)) + '%',
   };
