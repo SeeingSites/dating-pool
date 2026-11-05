@@ -181,8 +181,10 @@ export function stdPrevalence(ageMid, type, window) {
  * @returns {{ pct, ratio, pop, p, factors, warnings, valid }}
  */
 export function calcCore(input) {
-  const lo  = clamp(input.ageMin, 18, 99);
-  const hi  = clamp(Math.max(input.ageMax, lo), 18, 99);
+  // Population data (and POP_BASE_MILLIONS) covers ages 18–65 only; ages
+  // past 65 would silently count as zero women ("less than 1 in a billion").
+  const lo  = clamp(input.ageMin, 18, 65);
+  const hi  = clamp(Math.max(input.ageMax, lo), 18, 65);
   const mid = (lo + hi) / 2;
 
   const bmi   = clamp(input.bmi, 18, 99);
