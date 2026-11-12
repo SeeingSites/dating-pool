@@ -142,3 +142,9 @@ $('criteria').addEventListener('submit', function (e) {
 
 // Initial run
 calc();
+
+// Offline support: cache the site so it works with no connection after one visit.
+// Skipped inside a native app shell (no service workers there).
+if ('serviceWorker' in navigator && window.isSecureContext && !window.Capacitor) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
