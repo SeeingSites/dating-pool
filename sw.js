@@ -5,6 +5,9 @@
 const CACHE = "dating-pool-v1";
 const EXTRA = ["/app.mjs", "/calc-core.mjs", "/dating-pool-640.webp", "/dating-pool-864.webp", "/dating-pool-1168.webp", "/dating-pool.jpg", "/manifest.json", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png"];
 const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
+// Match regardless of Vary: module scripts send an Origin header that the
+// precached copies were stored without.
+const MATCH = { ignoreVary: true };
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -40,7 +43,7 @@ async function networkFirst(request, cacheKey = request) {
     if (res.ok) await cache.put(cacheKey, res.clone());
     return res;
   } catch (err) {
-    const cached = await cache.match(cacheKey);
+    const cached = await cache.match(cacheKey, MATCH);
     if (cached) return cached;
     throw err;
   }
@@ -48,7 +51,7 @@ async function networkFirst(request, cacheKey = request) {
 
 async function cacheFirst(request) {
   const cache = await caches.open(CACHE);
-  const cached = await cache.match(request);
+  const cached = await cache.match(request, MATCH);
   if (cached) return cached;
   const res = await fetch(request);
   if (res.ok || res.type === "opaque") await cache.put(request, res.clone());
@@ -70,7 +73,7 @@ self.addEventListener("fetch", (event) => {
     // Pages are cached under their own URL; offline, an uncached page falls
     // back to the cached app shell.
     event.respondWith(
-      networkFirst(request).catch(async () => (await caches.match("/")) || Response.error())
+      networkFirst(request).catch(async () => (await caches.match("/", MATCH)) || Response.error())
     );
   } else if (url.pathname.startsWith("/assets/")) {
     event.respondWith(cacheFirst(request));
