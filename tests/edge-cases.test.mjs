@@ -105,6 +105,17 @@ describe('partnerShare edge cases', () => {
     const s = partnerShare(30, 30);
     assert.ok(s > 0.90, `partnerShare(30,30)=${s}`);
   });
+  it('limits between two survey anchors are interpolated', () => {
+    assert.ok(partnerShare(6, 35) > partnerShare(5, 35));
+    assert.ok(partnerShare(6, 35) < partnerShare(7, 35));
+    assert.ok(partnerShare(14, 55) > partnerShare(10, 55));
+  });
+  it('a limit far above 15 leaves out almost nobody at any age', () => {
+    for (const mid of [18, 22, 35, 55, 65]) {
+      assert.ok(partnerShare(100, mid) > 0.98, `partnerShare(100,${mid})=${partnerShare(100, mid)}`);
+      assert.ok(partnerShare(998, mid) < 1);
+    }
+  });
   it('partnerShare(0, 22) is small but positive', () => {
     const s = partnerShare(0, 22);
     assert.ok(s > 0 && s < 0.15, `partnerShare(0,22)=${s}`);

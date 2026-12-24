@@ -93,8 +93,11 @@ export function heightShare(maxInches) {
 // NSFG-anchored profiles at ages 22 / 35 / 55.
 // Reference: CDC NSFG 2015-2019 Table 1.
 // Mid profile anchors: women 25–44 mean ≈ 4 partners; ~10% report 15+.
-// Editorial interpolation, not directly sourced.
+// Editorial interpolation, not directly sourced. Limits between two anchors are
+// interpolated; past 15 the remaining share thins out as a power law, so a limit
+// of 100 leaves out about 1% of women rather than everyone with 15 or more.
 // ---------------------------------------------------------------------------
+const PARTNER_TAIL = 1.5;
 export function partnerShare(max, ageMid) {
   const T = [1, 2, 3, 4, 5, 7, 10, 15];
   const YOUNG = [0.12, 0.28, 0.44, 0.57, 0.67, 0.80, 0.90, 0.96];
@@ -115,11 +118,11 @@ export function partnerShare(max, ageMid) {
     ? ZERO.young + (ZERO.mid - ZERO.young) * t * 2
     : ZERO.mid + (ZERO.old - ZERO.mid) * (t - 0.5) * 2;
 
-  let idx = -1;
-  for (let i = 0; i < T.length; i++) {
-    if (T[i] <= max) idx = i;
-  }
-  return idx === -1 ? zeroShare : shares[idx];
+  if (max < T[0]) return zeroShare;
+  const last = T.length - 1;
+  if (max >= T[last]) return 1 - (1 - shares[last]) * (T[last] / max) ** PARTNER_TAIL;
+  const i = T.findIndex((anchor) => anchor > max);
+  return shares[i - 1] + (shares[i] - shares[i - 1]) * ((max - T[i - 1]) / (T[i] - T[i - 1]));
 }
 
 // ---------------------------------------------------------------------------
@@ -163,14 +166,17 @@ export function stdPrevalence(ageMid, type, window) {
   return pts[pts.length - 1][col];
 }
 
+// The top of each slider means "no limit": nobody is left out.
+export const NO_LIMIT = { bmi: 99, height: 99, partners: 999, tattoos: 100 };
+
 /**
  * @param {object} input
  * @param {number} input.ageMin        18–65
  * @param {number} input.ageMax        18–65, ≥ ageMin
- * @param {number} input.bmi           18–45
- * @param {number} input.height        58–78 (inches)
- * @param {number} input.partners      0–30
- * @param {number} input.tattoos       0–100 (%)
+ * @param {number} input.bmi           18–99 (99 = no limit)
+ * @param {number} input.height        58–99 (inches; 99 = no limit)
+ * @param {number} input.partners      0–999 (999 = no limit)
+ * @param {number} input.tattoos       0–100 (%; 100 = no limit)
  * @param {boolean} input.stdActive         "Exclude current active STD infection" checkbox
  * @param {boolean} input.excludeChildren   "Exclude women with children" checkbox
  * @param {boolean} input.excludeSexWork    "Exclude sex workers / OnlyFans creators" checkbox
@@ -205,14 +211,14 @@ export function calcCore(input) {
   factors.push([`Age ${lo}–${hi}`, q]);
 
   // BMI
-  q = bmiShare(bmi);
+  q = bmi >= NO_LIMIT.bmi ? 1 : bmiShare(bmi);
   p *= q;
-  factors.push([`BMI ≤ ${bmi} (est.)`, q]);
+  factors.push([q === 1 ? 'BMI: no limit' : `BMI ≤ ${bmi} (est.)`, q]);
 
   // Height
-  q = heightShare(hgt);
+  q = hgt >= NO_LIMIT.height ? 1 : heightShare(hgt);
   p *= q;
-  factors.push([`Height ≤ ${hgt} in (est.)`, q]);
+  factors.push([q === 1 ? 'Height: no limit' : `Height ≤ ${hgt} in (est.)`, q]);
 
   // STD prevalence — age-conditioned
   if (stdActive) {
@@ -222,14 +228,14 @@ export function calcCore(input) {
   }
 
   // Partners
-  q = partnerShare(part, mid);
+  q = part >= NO_LIMIT.partners ? 1 : partnerShare(part, mid);
   p *= q;
-  factors.push([`Lifetime partners ≤ ${part} (est., age-adjusted)`, q]);
+  factors.push([q === 1 ? 'Lifetime partners: no limit' : `Lifetime partners ≤ ${part} (est., age-adjusted)`, q]);
 
   // Tattoo coverage
-  q = tattooShare(tat);
+  q = tat >= NO_LIMIT.tattoos ? 1 : tattooShare(tat);
   p *= q;
-  factors.push([`Tattoo coverage ≤ ${tat}% (est.)`, q]);
+  factors.push([q === 1 ? 'Tattoo coverage: no limit' : `Tattoo coverage ≤ ${tat}% (est.)`, q]);
 
   // Children
   if (excludeChildren) {
@@ -292,7 +298,7 @@ export function calcCore(input) {
   if (part <= 3 && mid < 32)
     warnings.push('Younger women have had fewer years to accumulate partners; the true pool is likely larger.');
   if (input.smoke && input.drugs)
-    warnings.push('Smoking and drug use are positively correlated; true combined share is likely lower than the product of marginals.');
+    warnings.push('Women who don’t smoke are also less likely to use drugs, so the two overlap; the true pool is likely larger.');
   if (input.smoke && input.drugs && excludeChildren && mid < 34)
     warnings.push('Multiple correlated lifestyle + life-course filters are active; results may underestimate the pool substantially.');
 
