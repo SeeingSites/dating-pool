@@ -10,8 +10,11 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # This repository is private, so GitHub-hosted minutes are billed and the job is refused
+    # when the account's spending limit is reached. The Mac mini runs our own jobs for free;
+    # it takes one job at a time, so a run may wait for the machine before it starts.
+    runs-on: [self-hosted, macOS]
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

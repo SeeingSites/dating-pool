@@ -19,8 +19,8 @@ jobs:
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.actor.login == 'dependabot[bot]'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    runs-on: [self-hosted, macOS]  # private repo: our own machine, not billed minutes
+    timeout-minutes: 10
     steps:
       - name: Merge if it is a passing minor/patch Dependabot PR
         env:
