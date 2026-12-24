@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { calcCore, DEFAULT_INPUT, formatResult } from '../calc-core.mjs';
+import { calcCore, DEFAULT_INPUT, NO_LIMIT, formatResult } from '../calc-core.mjs';
 
 // ---------------------------------------------------------------------------
 // Default values
@@ -46,6 +46,20 @@ describe('permissive input', () => {
       excludeChildren: false, single: false, smoke: false, drugs: false, straight: false,
     });
     assert.ok(r.pct > 50, `permissive pct = ${r.pct.toFixed(1)}%`);
+  });
+  it('every slider at its maximum and nothing ticked → everyone', () => {
+    const r = calcCore({
+      ageMin: 18, ageMax: 65, ...NO_LIMIT,
+      excludeChildren: false, single: false, smoke: false, drugs: false, straight: false,
+    });
+    assert.ok(Math.abs(r.pct - 100) < 1e-9, `pct = ${r.pct}`);
+    assert.equal(r.ratio, 'About 1 in 1 women');
+    assert.equal(r.factors.filter(([label]) => label.endsWith('no limit')).length, 4);
+  });
+  it('no warning says a pool of overlapping criteria is smaller than shown', () => {
+    const r = calcCore({ ...DEFAULT_INPUT, smoke: true, drugs: true, excludeChildren: true, partners: 2 });
+    assert.ok(r.warnings.length >= 4);
+    for (const w of r.warnings) assert.ok(!/lower|smaller/.test(w), w);
   });
 });
 
