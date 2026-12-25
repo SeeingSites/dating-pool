@@ -4,6 +4,11 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    groups:
+      # One pull request a month for the actions, instead of one for each: they are checked out,
+      # set up and run together anyway, and the auto-merge sweep merges the lot in one go.
+      actions:
+        patterns: ["*"]
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
